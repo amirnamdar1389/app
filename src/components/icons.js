@@ -3,8 +3,15 @@ import { ICON_PATHS } from '@/lib/iconPaths.js';
 
 export function Logo({ size = 24 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d={ICON_PATHS.plane.d} />
+    <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">
+      <defs>
+        <linearGradient id="zg-brand" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#6d5cff" /><stop offset="1" stopColor="#00c2e8" />
+        </linearGradient>
+      </defs>
+      <rect width="512" height="512" rx="118" fill="url(#zg-brand)" />
+      <path fill="#fff" d="M116 150h280a58 58 0 0 1 58 58v84a58 58 0 0 1-58 58H262l-66 52 10-52h-90a58 58 0 0 1-58-58v-84a58 58 0 0 1 58-58Z" />
+      <path fill="url(#zg-brand)" d="M188 192h140v34l-74 74h76v30H182v-30l74-76h-68v-32Z" />
     </svg>
   );
 }

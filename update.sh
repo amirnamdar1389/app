@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# OneGram updater — pulls latest code and rebuilds (data/ and uploads/ are preserved)
+# ZiraChat updater — pulls latest code and rebuilds (data/ and uploads/ are preserved)
 set -euo pipefail
 cd "$(dirname "$0")"
 echo "⬇️  دریافت آخرین نسخه ..."
@@ -15,4 +15,4 @@ else
   npm install --no-audit --no-fund && npm run build
   echo "حالا سرور را ری‌استارت کنید:  npm run start"
 fi
-echo "✅ وان‌گرام به‌روز شد."
+echo "✅ زیرا چت به‌روز شد."

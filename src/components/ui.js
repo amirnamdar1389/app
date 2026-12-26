@@ -10,9 +10,10 @@ export function Avatar({ user, name, avatarUrl, size = 48, online = false, showO
   const n = name || user?.name || user?.display_name || '?';
   const src = avatarUrl || user?.avatarUrl || user?.avatar_url || null;
   const seed = user?.numericId || user?.id || n;
+  const premium = !!(user && user.premium);
   return (
     <span className="avatar-wrap" style={{ width: size, height: size, ...style }}>
-      <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.36, background: avatarGrad(seed) }}>
+      <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.36, background: avatarGrad(seed), boxShadow: premium ? '0 0 0 2px var(--panel), 0 0 0 4px #f5b301, 0 0 12px rgba(245,179,1,.45)' : undefined }}>
         {src ? <img src={src} alt="" /> : initials(n)}
       </span>
       {showOnline && online && <span className="online-dot" />}

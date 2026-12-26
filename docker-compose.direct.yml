@@ -1,0 +1,9 @@
+# Direct-port override (dev / IP-only access, no reverse proxy):
+#   docker compose -f docker-compose.yml -f docker-compose.direct.yml up -d --build
+# Publishes the app on 127.0.0.1:${PORT:-3000} only (never on all interfaces).
+services:
+  zirachats:
+    ports:
+      - "127.0.0.1:${HOST_PORT:-3000}:3000"
+  caddy:
+    profiles: ["never"] # disabled in direct mode

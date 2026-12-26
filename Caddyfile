@@ -1,0 +1,22 @@
+# ZiraChat (زیرا چت) — zirra.ir
+# No-port front door: Caddy listens on 80/443, the app stays on the internal
+# Docker network (zirachats:3000). HTTPS certificates are automatic
+# (Let's Encrypt). If you put Cloudflare in front (orange cloud), set the
+# SSL/TLS mode to "Full (Strict)" and use an Origin Certificate here, or
+# switch to the Cloudflare Tunnel profile (see docs/DEPLOY.md).
+
+zirra.ir, www.zirra.ir {
+	encode gzip
+
+	reverse_proxy zirachats:3000
+
+	header {
+		-Server
+		+Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

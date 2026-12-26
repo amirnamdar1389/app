@@ -186,8 +186,42 @@ export function initDb() {
   CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
   CREATE INDEX IF NOT EXISTS idx_chats_username ON chats(username);
   CREATE INDEX IF NOT EXISTS idx_stories_user ON stories(user_id, created_at);
+  CREATE TABLE IF NOT EXISTS bots(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, user_id INTEGER,
+    name TEXT NOT NULL, username TEXT UNIQUE NOT NULL, description TEXT DEFAULT '',
+    token TEXT UNIQUE NOT NULL, webhook_url TEXT, webhook_secret TEXT,
+    created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS qr_logins(
+    id TEXT PRIMARY KEY, status TEXT DEFAULT 'pending', user_id INTEGER, session_id TEXT,
+    token TEXT, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS call_rooms(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER NOT NULL, type TEXT DEFAULT 'voice',
+    created_by INTEGER NOT NULL, active INTEGER DEFAULT 1, created_at INTEGER NOT NULL, ended_at INTEGER
+  );
+  CREATE TABLE IF NOT EXISTS call_room_members(
+    room_id INTEGER NOT NULL, user_id INTEGER NOT NULL, joined_at INTEGER NOT NULL, left_at INTEGER,
+    PRIMARY KEY(room_id, user_id)
+  );
+  CREATE TABLE IF NOT EXISTS call_room_signals(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, room_id INTEGER NOT NULL, from_user INTEGER NOT NULL,
+    to_user INTEGER DEFAULT 0, kind TEXT DEFAULT 'data', data TEXT DEFAULT '', created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_room_signals ON call_room_signals(room_id, id);
+  CREATE TABLE IF NOT EXISTS audit_logs(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id INTEGER, action TEXT NOT NULL, target TEXT DEFAULT '',
+    details TEXT DEFAULT '', ip TEXT DEFAULT '', created_at INTEGER NOT NULL
+  );
   `);
   try { db.exec('ALTER TABLE chats ADD COLUMN is_system INTEGER DEFAULT 0'); } catch {}
+  try { db.exec('ALTER TABLE users ADD COLUMN premium_until INTEGER'); } catch {}
+  try { db.exec('ALTER TABLE users ADD COLUMN pin_hash TEXT'); } catch {}
+  try { db.exec('ALTER TABLE chats ADD COLUMN auto_delete_hours INTEGER DEFAULT 0'); } catch {}
+  try { db.exec('ALTER TABLE users ADD COLUMN is_bot INTEGER DEFAULT 0'); } catch {}
+  try { db.exec('ALTER TABLE users ADD COLUMN bot_owner_id INTEGER'); } catch {}
+  try { db.exec('ALTER TABLE messages ADD COLUMN bot_id INTEGER'); } catch {}
+  try { db.exec('ALTER TABLE messages ADD COLUMN caption TEXT'); } catch {}
   // defaults
   const defaults = { registration_open: '1', maintenance: '0', max_upload_mb: String(process.env.MAX_UPLOAD_MB || 100), seeded: '0' };
   for (const [k, v] of Object.entries(defaults)) {
@@ -196,6 +230,9 @@ export function initDb() {
   }
   ensureSystemChannel();
   bootstrapAdmin();
+  // brand migration (v2 rebrand to ZiraChat)
+  try { run("UPDATE chats SET title='زیرا چت | اطلاعیه‌ها', username='zirra' WHERE is_system=1"); } catch {}
+  try { run("UPDATE users SET display_name='مدیر زیرا چت' WHERE display_name='مدیر وان‌گرام'"); } catch {}
 }
 
 export function getSetting(key, fallback = null) {
@@ -252,7 +289,7 @@ export function ensureSystemChannel() {
   let c = q1('SELECT * FROM chats WHERE is_system=1 LIMIT 1');
   if (!c) {
     const info = run(
-      "INSERT INTO chats(type,title,username,description,is_system,created_at) VALUES('channel','وان‌گرام | اطلاعیه‌ها','onegram','کانال رسمی اطلاعیه‌ها و اخبار وان‌گرام',1,?)",
+      "INSERT INTO chats(type,title,username,description,is_system,created_at) VALUES('channel','زیرا چت | اطلاعیه‌ها','zirra','کانال رسمی اطلاعیه‌ها و اخبار زیرا چت',1,?)",
       now(),
     );
     c = q1('SELECT * FROM chats WHERE id=?', Number(info.lastInsertRowid));
@@ -265,7 +302,7 @@ function bootstrapAdmin() {
   if (!phone) return null;
   let user = getUserByPhone(phone);
   if (!user) {
-    user = createUser({ phone, displayName: process.env.ADMIN_NAME || 'مدیر وان‌گرام', username: 'onegramadmin', isAdmin: true });
+    user = createUser({ phone, displayName: process.env.ADMIN_NAME || 'مدیر زیرا چت', username: 'zirachatsadmin', isAdmin: true });
     const sys = ensureSystemChannel();
     run("UPDATE chats SET owner_id=? WHERE id=?", user.id, sys.id);
     run("INSERT INTO chat_members(chat_id,user_id,role,joined_at) VALUES(?,?,?,?) ON CONFLICT(chat_id,user_id) DO UPDATE SET role='owner'", sys.id, user.id, 'owner', now());
@@ -284,4 +321,32 @@ export function uploadsDir() {
   const d = process.env.UPLOAD_DIR || './uploads';
   fs.mkdirSync(path.resolve(d), { recursive: true });
   return path.resolve(d);
+}
+
+// ─── Audit log + periodic cleanup ─────────────────────────────────────────────
+export function audit(actorId, action, target = '', details = '', ip = '') {
+  try { run('INSERT INTO audit_logs(actor_id,action,target,details,ip,created_at) VALUES(?,?,?,?,?,?)',
+    actorId || null, action, String(target).slice(0, 200), String(details).slice(0, 500), String(ip || '').slice(0, 60), Date.now()); } catch {}
+}
+export function cleanupExpired() {
+  const t = Date.now();
+  try {
+    run('DELETE FROM otp_codes WHERE consumed=1 OR expires_at<?', t);
+    run('DELETE FROM qr_logins WHERE expires_at<?', t);
+    run('DELETE FROM call_signals WHERE created_at<?', t - 3600_000);
+    run('DELETE FROM stories WHERE created_at<?', t - 24 * 3600_000);
+    run('DELETE FROM story_views WHERE story_id NOT IN (SELECT id FROM stories)');
+    run('DELETE FROM call_room_signals WHERE created_at<?', t - 3600_000);
+    // per-chat auto-delete
+    const chats = q('SELECT id, auto_delete_hours FROM chats WHERE auto_delete_hours>0');
+    for (const c of chats) {
+      const cutoff = t - c.auto_delete_hours * 3600_000;
+      const old = q('SELECT id FROM messages WHERE chat_id=? AND created_at<? AND type!=?', c.id, cutoff, 'service');
+      for (const m of old) {
+        run('DELETE FROM poll_votes WHERE message_id=?', m.id);
+        run('DELETE FROM message_reactions WHERE message_id=?', m.id);
+      }
+      if (old.length) run('DELETE FROM messages WHERE chat_id=? AND created_at<? AND type!=?', c.id, cutoff, 'service');
+    }
+  } catch (e) { console.error('[cleanup]', e.message); }
 }

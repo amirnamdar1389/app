@@ -33,10 +33,10 @@ for (const f of fs.readdirSync(svgDir).filter((x) => x.endsWith('.svg'))) {
   if (toWebp(png, path.join(webpDir, `${name}.webp`))) webpOk++;
   count++;
 }
-const logo = path.join(svgDir, 'onegram-logo.svg');
-render(logo, 192, path.join(pubDir, 'onegram-192.png'));
-render(logo, 512, path.join(pubDir, 'onegram-512.png'));
+const logo = path.join(svgDir, 'zirachats-logo.svg');
+render(logo, 192, path.join(pubDir, 'zirachats-192.png'));
+render(logo, 512, path.join(pubDir, 'zirachats-512.png'));
 render(logo, 180, path.join(pubDir, 'apple-touch-icon.png'));
-render(logo, 192, path.join(pngDir, 'onegram-logo-192.png'));
-if (toWebp(path.join(pubDir, 'onegram-192.png'), path.join(pubDir, 'onegram-192.webp'))) webpOk++;
+render(logo, 192, path.join(pngDir, 'zirachats-logo-192.png'));
+if (toWebp(path.join(pubDir, 'zirachats-192.png'), path.join(pubDir, 'zirachats-192.webp'))) webpOk++;
 console.log(`Built ${count} icons (PNG 128px) · WebP converted: ${webpOk} · PWA icons in public/icons/`);

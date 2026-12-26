@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon, { Verified } from './icons.js';
 import { Avatar, ConfirmModal, EmojiPicker, Modal, QUICK_REACTIONS, Switch } from './ui.js';
 import { ChatInfoPanel } from './Modals.js';
+import GroupCall from './GroupCall.js';
 import { api, toast, uploadFile, copyText } from '@/lib/api.js';
 import {
   faNum, fmtClock, fmtDay, fmtDuration, fmtSize, timeAgo,
@@ -71,6 +72,18 @@ export default function ChatWindow(props) {
   const [showEmoji, setShowEmoji] = useState(false);
   const [showAttach, setShowAttach] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  const [activeRoom, setActiveRoom] = useState(null);
+  const [groupCallOpen, setGroupCallOpen] = useState(false);
+  const [groupCallType, setGroupCallType] = useState('voice');
+  useEffect(() => {
+    if (chat.type !== 'group' && chat.type !== 'channel') return;
+    let alive = true;
+    const load = async () => { try { const r = await api(`/rooms?chatId=${chat.id}`); if (alive) setActiveRoom((r.rooms && r.rooms[0]) || null); } catch {} };
+    load();
+    const iv = setInterval(load, 10000);
+    return () => { alive = false; clearInterval(iv); };
+  }, [chat.id, chat.type]);
+  function openGroupCall(type) { setGroupCallType(type); setGroupCallOpen(true); }
   const [menuFor, setMenuFor] = useState(null);
   const [lightbox, setLightbox] = useState(null);
   const [pollOpen, setPollOpen] = useState(false);
@@ -338,7 +351,7 @@ export default function ChatWindow(props) {
               size={44} showOnline={chat.type === 'dm'} online={otherUser?.online}
             />
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span className="nm">{displayTitle}{chat.type === 'channel' && chat.username === 'onegram' && <Verified size={16} />}</span>
+              <span className="nm">{displayTitle}{chat.type === 'channel' && ['zirra', 'onegram'].includes(chat.username) && <Verified size={16} />}</span>
               <span className="st" style={{ display: 'block' }}>{statusText()}</span>
             </span>
           </span>
@@ -352,9 +365,22 @@ export default function ChatWindow(props) {
         {!isMineChat && chat.type === 'group' && (
           <button className="icon-btn" onClick={() => setCallPickOpen(true)} aria-label={t('voiceCall')}><Icon name="phone" size={21} /></button>
         )}
+        {!isMineChat && chat.type === 'group' && (
+          <button className={'icon-btn' + (activeRoom ? ' gcall-head-live' : '')} onClick={() => openGroupCall(activeRoom?.type === 'video' ? 'video' : 'voice')} aria-label={t('groupCall')}><Icon name="video" size={22} /></button>
+        )}
         <button className="icon-btn" onClick={() => setSearchOpen(!searchOpen)} aria-label={t('searchInConversation')}><Icon name="search" size={20} /></button>
         <button className="icon-btn" onClick={() => setShowInfo(true)} aria-label={t('chatInfo')}><Icon name="dots" size={21} /></button>
       </div>
+
+      {chat.type === 'group' && activeRoom && !groupCallOpen && (
+        <div className="gcall-banner">
+          <span className="gcall-dot" />
+          <b>{t('groupCall')} {activeRoom.type === 'video' ? '🎥' : '🎙'}</b>
+          <span style={{ color: 'var(--text2)', fontSize: 12.5 }}>{activeRoom.members?.length || 0} {lang === 'fa' ? 'نفر در تماس' : 'in call'}</span>
+          <span style={{ flex: 1 }} />
+          <button className="btn btn-primary gcall-join" onClick={() => openGroupCall(activeRoom.type)}>{t('joinCall')}</button>
+        </div>
+      )}
 
       {searchOpen && (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '8px 12px', background: 'var(--panel)', borderBottom: '1px solid var(--border)' }}>
@@ -417,6 +443,9 @@ export default function ChatWindow(props) {
             <Icon name="download" size={20} style={{ transform: 'rotate(180deg)' }} />
             {newBelow > 0 && <span className="cnt">{faNum(newBelow, lang)}</span>}
           </button>
+        )}
+        {groupCallOpen && (
+          <GroupCall chat={chat} me={me} t={t} lang={lang} callType={groupCallType} initialRoom={activeRoom} onClose={() => setGroupCallOpen(false)} />
         )}
         {showInfo && <ChatInfoPanel chat={chat} detail={detail} me={me} t={t} lang={lang} onClose={() => setShowInfo(false)} onOpenUser={onOpenUser} onCall={onCall} onChanged={onChanged} />}
       </div>

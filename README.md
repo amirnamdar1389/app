@@ -1,9 +1,20 @@
-# ✈️ وان‌گرام | OneGram
+# 💬 زیرا چت | ZiraChat
 
-**پیام‌رسان وب کامل و اختصاصی — چت، گروه، کانال، تماس صوتی و تصویری، استوری، تبلیغات و پنل مدیر اصلی**
-با **۲۵۳ قابلیت اختصاصی** ([مشاهده فهرست کامل](FEATURES.md)) — رابط کاربری الهام‌گرفته از آخرین نسخه تلگرام وب، فارسی و راست‌چین با فونت وزیرمتن.
+**پیام‌رسان وب کامل و اختصاصی — چت، گروه، کانال، تماس صوتی/تصویری و گروهی، استوری، بات‌سازی با Bot API، اشتراک ویژه و پنل مدیر اصلی**
+با **۴۰۳ قابلیت اختصاصی** ([مشاهده فهرست کامل](FEATURES.md)) — لوگوی اختصاصی Z-Bubble، رابط کاربری الهام‌گرفته از آخرین نسخه تلگرام وب، فارسی و راست‌چین با فونت وزیرمتن.
 
-![OneGram](assets/icons/svg/onegram-logo.svg)
+![ZiraChat](assets/icons/svg/zirachats-logo.svg)
+
+## ✨ نسخه ۲.۰ — چه چیزهایی اضافه شد؟
+
+- 🤖 **بات‌سازی (Bot Maker + Bot API):** ساخت بات با توکن اختصاصی، متدهای `sendMessage/getMe/getUpdates/sendPhoto/sendDocument/setWebhook`، وب‌هوک با امضای HMAC — مستندات کامل: [docs/BOTS.md](docs/BOTS.md)
+- 🔐 **امنیت سخت‌گیرانه:** هدرهای CSP/HSTS، محدودیت نرخ و قفل ضد بروت‌فورس، لاگ ممیزی (Audit Log)، محافظت از مدیرکل، قفل برنامه با PIN، بررسی فایل‌های آپلودی
+- 📱 **ورود با QR** از دستگاه دیگر + تأیید ورود روی موبایل
+- 🎥 **تماس گروهی** صوتی/تصویری (Mesh) + اشتراک صفحه نمایش
+- 👤 **صفحه پروفایل تمام‌صفحه** با دکمه برگشت، رسانه‌های مشترک و اشتراک‌گذاری
+- 👑 **اشتراک ویژه زیرا چت پلاس** (ماهانه/سالانه — پرداخت Sandbox) با نشان و حلقه طلایی
+- 🌐 **استقرار بدون پورت روی zirra.ir** (Caddy روی ۸۰/۴۴۳ یا Cloudflare Tunnel) — راهنما: [docs/DEPLOY.md](docs/DEPLOY.md)
+- 🙈 کاتالوگ قابلیت‌ها فقط برای مدیرکل نمایش داده می‌شود
 
 | ورود با پیامک و![کد تأیید](docs/design-reference/ref-verification-codes.jpg)|![همگام‌سازی](docs/design-reference/ref-synced.jpg)|
 |---|---|
@@ -21,7 +32,7 @@
 
 ## 🚀 نصب یک‌کلیکه روی سرور (پیشنهادی)
 
-فقط یک دستور — نصب‌کننده شماره مدیر را می‌پرسد، Docker را نصب می‌کند، `.env` امن می‌سازد و سرور را بالا می‌آورد:
+فقط یک دستور — نصب‌کننده شماره مدیر و دامنه را می‌پرسد، Docker را نصب می‌کند، `.env` امن می‌سازد و سرور را **بدون پورت روی HTTPS** بالا می‌آورد:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/amirnamdar1389/app/arena/4101de97-app/install.sh | bash
@@ -30,9 +41,9 @@ curl -fsSL https://raw.githubusercontent.com/amirnamdar1389/app/arena/4101de97-a
 یا دستی:
 
 ```bash
-git clone -b arena/4101de97-app https://github.com/amirnamdar1389/app.git onegram
-cd onegram
-sudo ./install.sh        # ← می‌پرسد: شماره مدیر، پورت، دامنه، SMS.ir و داده آزمایشی
+git clone -b arena/4101de97-app https://github.com/amirnamdar1389/app.git zirachats
+cd zirachats
+sudo ./install.sh        # ← می‌پرسد: شماره مدیر، دامنه (zirra.ir)، حالت اجرا، SMS.ir و داده آزمایشی
 ```
 
 بعد از نصب، با شماره مدیر وارد شوید (کد تأیید در حالت توسعه روی صفحه نمایش داده می‌شود؛ با SMS.ir پیامک می‌شود).

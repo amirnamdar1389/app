@@ -1,6 +1,6 @@
 {
-  "name": "onegram",
-  "version": "1.0.0",
+  "name": "zirachats",
+  "version": "2.0.0",
   "private": true,
   "description": "OneGram — a full Telegram-like messenger web app (Next.js + SQLite). پیام‌رسان وان‌گرام",
   "scripts": {

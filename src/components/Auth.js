@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon, { Logo } from './icons.js';
 import { Avatar } from './ui.js';
-import { api, toast } from '@/lib/api.js';
+import { api, toast, copyText } from '@/lib/api.js';
 import { normalizePhoneClient } from '@/lib/phone.js';
 
 const ERR = {
@@ -43,6 +43,10 @@ export default function Auth({ t, lang, setup, onLoggedIn }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [demoUsers, setDemoUsers] = useState([]);
+  const [qrMode, setQrMode] = useState(false);
+  const [qrId, setQrId] = useState(null);
+  const [qrLeft, setQrLeft] = useState(0);
+  const [qrStatus, setQrStatus] = useState('');
   const codeRef = useRef(null);
   const tr = (c) => (ERR[lang] && ERR[lang][c]) || ERR.fa[c] || ERR.fa.generic;
 
@@ -57,6 +61,24 @@ export default function Auth({ t, lang, setup, onLoggedIn }) {
     return () => clearTimeout(id);
   }, [countdown]);
   useEffect(() => { if (step === 'code') codeRef.current?.focus(); }, [step]);
+  useEffect(() => {
+    if (!qrMode || !qrId) return;
+    let stop = false;
+    const iv = setInterval(async () => {
+      if (stop) return;
+      try {
+        const r = await api('/qrlogin/status', { method: 'POST', body: { qrId } });
+        if (r.user) { stop = true; clearInterval(iv); onLoggedIn(r.user); }
+        else if (r.status && r.status !== 'pending') { setQrStatus(r.status); clearInterval(iv); stop = true; }
+      } catch {}
+    }, 2500);
+    return () => { stop = true; clearInterval(iv); };
+  }, [qrMode, qrId]); // eslint-disable-line
+  useEffect(() => {
+    if (!qrMode || qrLeft <= 0) return;
+    const id = setTimeout(() => setQrLeft((v) => v - 1), 1000);
+    return () => clearTimeout(id);
+  }, [qrMode, qrLeft]);
 
   async function act(fn) {
     setBusy(true); setErr('');
@@ -99,6 +121,14 @@ export default function Auth({ t, lang, setup, onLoggedIn }) {
       onLoggedIn(r.user);
     });
   }
+  async function startQr() {
+    setErr(''); setQrStatus(''); setQrId(null); setQrMode(true); setQrLeft(120);
+    try {
+      const r = await api('/qrlogin', { method: 'POST', body: {} });
+      setQrId(r.qrId); setQrLeft(r.expiresInSec || 120);
+    } catch { setErr(tr('generic')); }
+  }
+  function cancelQr() { setQrMode(false); setQrId(null); setQrStatus(''); }
 
   return (
     <div className="auth-wrap">
@@ -129,6 +159,35 @@ export default function Auth({ t, lang, setup, onLoggedIn }) {
               {setup?.smsConfigured ? t('smsNote') : t('devModeNote')}
             </p>
           </>
+        )}
+
+        {step === 'phone' && !qrMode && (
+          <button className="btn btn-ghost" style={{ width: '100%', marginTop: 10 }} onClick={startQr}>
+            <Icon name="qr" size={18} /> {t('qrLogin')}
+          </button>
+        )}
+
+        {step === 'phone' && qrMode && (
+          <div className="qr-panel">
+            <h3 style={{ margin: '4px 0 2px' }}>📱 {t('qrLogin')}</h3>
+            <p style={{ color: 'var(--text2)', fontSize: 13, margin: '0 0 12px' }}>{t('qrScanHint')}</p>
+            {qrId ? <PseudoQr seed={qrId} /> : <div className="center-load"><div className="spinner" /></div>}
+            {qrId && (
+              <div style={{ marginTop: 10 }}>
+                <div className="qr-code" dir="ltr">{qrId}</div>
+                <button className="mini-btn" style={{ marginTop: 6 }} onClick={() => copyText(qrId, t('copied'))}>📋 {lang === 'fa' ? 'کپی کد ورود' : 'Copy login code'}</button>
+              </div>
+            )}
+            <div style={{ color: 'var(--text2)', fontSize: 12.5, marginTop: 8 }} dir="ltr">
+              {qrLeft > 0 ? `⏳ ${qrLeft}s` : ''}
+              {qrStatus === 'expired' && (lang === 'fa' ? ' · منقضی شد' : ' · expired')}
+              {qrStatus === 'rejected' && (lang === 'fa' ? ' · رد شد' : ' · rejected')}
+            </div>
+            <p style={{ color: 'var(--text2)', fontSize: 12.5, marginTop: 8 }}>
+              {lang === 'fa' ? 'در موبایل: تنظیمات ← امنیت ← کد بالا را وارد و ورود را تأیید کنید.' : 'On your phone: Settings → Security → enter the code above and confirm.'}
+            </p>
+            <button className="btn btn-ghost" style={{ width: '100%', marginTop: 4 }} onClick={cancelQr}>{t('cancel')}</button>
+          </div>
         )}
 
         {step === 'code' && (
@@ -223,8 +282,42 @@ export default function Auth({ t, lang, setup, onLoggedIn }) {
         )}
       </div>
       <div style={{ position: 'absolute', bottom: 14, insetInline: 0, textAlign: 'center', color: 'rgba(255,255,255,.75)', fontSize: 12.5, fontWeight: 600 }}>
-        OneGram v1.0 · 253 {lang === 'fa' ? 'قابلیت اختصاصی' : 'proprietary features'}
+        ZiraChat v2.0 · 403 {lang === 'fa' ? 'قابلیت اختصاصی' : 'proprietary features'}
       </div>
+    </div>
+  );
+}
+
+
+// Deterministic pseudo-QR pattern (visual placeholder for the QR login code;
+// the machine-readable payload is the code text shown beside it).
+function PseudoQr({ seed }) {
+  const N = 25;
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+  let a = h >>> 0;
+  const rnd = () => { a += 0x6D2B79F5; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const cells = [];
+  const finder = (x0, y0) => {
+    for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
+      const edge = x === 0 || x === 6 || y === 0 || y === 6;
+      const core = x >= 2 && x <= 4 && y >= 2 && y <= 4;
+      cells.push({ x: x0 + x, y: y0 + y, on: edge || core });
+    }
+  };
+  const used = new Set();
+  const mark = (x, y) => used.add(x + ',' + y);
+  [[0, 0], [18, 0], [0, 18]].forEach(([fx, fy]) => { finder(fx, fy); for (let y = fy; y < fy + 7; y++) for (let x = fx; x < fx + 7; x++) mark(x, y); });
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (used.has(x + ',' + y)) continue;
+    if (rnd() < 0.42) cells.push({ x, y, on: true });
+  }
+  return (
+    <div className="pseudo-qr" dir="ltr" aria-hidden="true">
+      {cells.map((c, i) => (
+        <span key={i} className={c.on ? 'on' : ''} style={{ left: `${(c.x / N) * 100}%`, top: `${(c.y / N) * 100}%`, width: `${100 / N}%`, height: `${100 / N}%` }} />
+      ))}
+      <span className="pseudo-qr-logo">Z</span>
     </div>
   );
 }

@@ -1,17 +1,17 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'وان‌گرام | OneGram — پیام‌رسان',
-  description: 'وان‌گرام: پیام‌رسان سریع و امن با چت، گروه، کانال، تماس صوتی و تصویری و استوری. OneGram messenger.',
+  title: 'زیرا چت | ZiraChat — پیام‌رسان',
+  description: 'زیرا چت: پیام‌رسان سریع و امن با چت، گروه، کانال، تماس صوتی و تصویری، استوری و بات. ZiraChat messenger.',
   manifest: '/manifest.webmanifest',
   icons: {
-    icon: '/icons/onegram-192.png',
-    apple: '/icons/onegram-192.png',
+    icon: '/icons/zirachats-192.png',
+    apple: '/icons/zirachats-192.png',
   },
 };
 
 export const viewport = {
-  themeColor: '#2aabee',
+  themeColor: '#6d5cff',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',

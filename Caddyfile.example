@@ -1,7 +1,23 @@
-# Copy to Caddyfile and replace the domain. Then:
-#   docker compose --profile https up -d
-# Caddy automatically provisions a free Let's Encrypt HTTPS certificate.
-yourdomain.com {
+# Copy to Caddyfile and replace zirra.ir with your domain, then:
+#   docker compose up -d --build
+# Caddy listens on 80/443 (no port in URLs) and automatically provisions a
+# free Let's Encrypt HTTPS certificate. The app itself is never published.
+#
+# Behind Cloudflare (orange cloud): set SSL/TLS mode to "Full (Strict)".
+# Zero open ports alternative: docker compose --profile tunnel (see docs/DEPLOY.md).
+
+zirra.ir, www.zirra.ir {
 	encode gzip
-	reverse_proxy onegram:3000
+
+	reverse_proxy zirachats:3000
+
+	header {
+		-Server
+		+Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	log {
+		output stdout
+		format console
+	}
 }

@@ -38,7 +38,7 @@ async function sendViaSmsIr(phone, code) {
       return false;
     }
     if (process.env.SMSIR_LINE_NUMBER) {
-      const text = `کد تأیید وان‌گرام: ${code}`;
+      const text = `کد تأیید زیرا چت: ${code}`;
       const res = await fetch('https://api.sms.ir/v1/send/bulk', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': key },
@@ -66,12 +66,12 @@ export async function issueLoginCode(db, phone) {
     .run(phone, hashCode(phone + ':' + code), 'login', now + 2 * 60_000, now);
   const sent = await sendViaSmsIr(phone, code);
   if (!sent && devCodesAllowed()) {
-    console.log(`\n[OneGram DEV CODE] ${phone} → ${code}\n`);
+    console.log(`\n[ZiraChat DEV CODE] ${phone} → ${code}\n`);
     return { ok: true, devCode: code, sentViaSms: false };
   }
   if (!sent && !smsConfigured()) {
     // SMS not configured and dev codes disabled: still refuse silently-but-clearly.
-    console.log(`\n[OneGram CODE] ${phone} → ${code} (SMS.ir not configured)\n`);
+    console.log(`\n[ZiraChat CODE] ${phone} → ${code} (SMS.ir not configured)\n`);
     return { ok: true, devCode: process.env.ALLOW_DEV_CODES === '1' ? code : null, sentViaSms: false };
   }
   return { ok: true, devCode: null, sentViaSms: sent };

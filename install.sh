@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ═══════════════════════════════════════════════════════════════════════
-#  OneGram | وان‌گرام — نصب‌کننده یک‌کلیکه روی سرور
-#  Usage:  git clone -b arena/4101de97-app https://github.com/amirnamdar1389/app.git onegram && cd onegram && sudo ./install.sh
+#  ZiraChat | زیرا چت — نصب‌کننده یک‌کلیکه روی سرور (بدون پورت، HTTPS خودکار)
+#  Usage:  git clone -b arena/4101de97-app https://github.com/amirnamdar1389/app.git zirachats && cd zirachats && sudo ./install.sh
 #  Or:     curl -fsSL https://raw.githubusercontent.com/amirnamdar1389/app/arena/4101de97-app/install.sh | bash
 # ═══════════════════════════════════════════════════════════════════════
 set -euo pipefail
@@ -81,7 +81,8 @@ SMS_KEY=$(prompt "🔑 کلید API ‏SMS.ir (خالی = حالت توسعه ب
 
 JWT_SECRET=$(openssl rand -hex 32)
 ALLOW_DEV=1; [ -n "$SMS_KEY" ] && ALLOW_DEV=0
-[ -z "$SITE_URL" ] && SITE_URL="http://localhost:${PORT}"
+CF_TOKEN=""
+if [ "$MODE" = "tunnel" ]; then CF_TOKEN=$(prompt "🔐 توکن Cloudflare Tunnel (از Zero Trust ← Networks ← Tunnels):" "${CF_TUNNEL_TOKEN:-}"); fi
 
 cat > .env <<EOF
 PORT=${PORT}
@@ -105,7 +106,8 @@ $COMPOSE up -d --build
 
 echo "⏳ منتظر آماده‌شدن سرور ..."
 for i in $(seq 1 40); do
-  if curl -fsS "http://127.0.0.1:${PORT}/api/health" >/dev/null 2>&1; then break; fi
+  if $COMPOSE exec -T zirachats wget -qO- http://127.0.0.1:3000/api/health >/dev/null 2>&1; then break; fi
+  if [ "$MODE" = "direct" ] && curl -fsS "http://127.0.0.1:${HOST_PORT}/api/health" >/dev/null 2>&1; then break; fi
   sleep 3
   [ "$i" = "40" ] && { echo "❌ سرور بالا نیامد. لاگ‌ها را ببینید:"; $COMPOSE logs --tail=50; exit 1; }
 done

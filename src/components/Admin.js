@@ -81,7 +81,7 @@ export default function Admin({ me, t, lang }) {
               </div>
               <div className="card pad">
                 <b>🖥 {lang === 'fa' ? 'اطلاعات سرور' : 'Server info'}</b>
-                <div className="kv"><span style={{ color: 'var(--text2)' }}>{lang === 'fa' ? 'نسخه' : 'Version'}</span><b>OneGram 1.0.0</b></div>
+                <div className="kv"><span style={{ color: 'var(--text2)' }}>{lang === 'fa' ? 'نسخه' : 'Version'}</span><b>ZiraChat 2.0.0</b></div>
                 <div className="kv"><span style={{ color: 'var(--text2)' }}>{lang === 'fa' ? 'حجم دیتابیس' : 'Database size'}</span><b>{fmtSize(stats.dbSize, lang)}</b></div>
                 <div className="kv"><span style={{ color: 'var(--text2)' }}>{lang === 'fa' ? 'حجم فایل‌های آپلودشده' : 'Uploads size'}</span><b>{fmtSize(stats.uploadsSize, lang)}</b></div>
                 <div className="kv"><span style={{ color: 'var(--text2)' }}>{lang === 'fa' ? 'مدت روشن‌بودن سرور' : 'Uptime'}</span><b>{fmtSize(stats.uptimeSec * 1000, lang).replace(/KB|MB/g, '')} {faNum(Math.floor(stats.uptimeSec / 3600), lang)}h</b></div>
@@ -251,7 +251,7 @@ function BroadcastAdmin({ t, lang }) {
     <div className="card pad">
       <b>📢 {t('broadcast')}</b>
       <p style={{ color: 'var(--text2)', fontSize: 13.5, lineHeight: 1.8 }}>
-        {lang === 'fa' ? 'پیام به کانال رسمی «وان‌گرام | اطلاعیه‌ها» ارسال می‌شود و همه کاربران آن را در لیست گفتگو می‌بینند.' : 'The message is posted to the official OneGram announcements channel visible to everyone.'}
+        {lang === 'fa' ? 'پیام به کانال رسمی «زیرا چت | اطلاعیه‌ها» ارسال می‌شود و همه کاربران آن را در لیست گفتگو می‌بینند.' : 'The message is posted to the official ZiraChat announcements channel visible to everyone.'}
       </p>
       <div className="field"><label>{t('broadcastText')}</label>
         <textarea className="input" rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="🎉 …" /></div>

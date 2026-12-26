@@ -9,11 +9,41 @@ import Admin from '@/components/Admin.js';
 import Settings from '@/components/Settings.js';
 import { ContactsPage, CallsPage } from '@/components/SidePages.js';
 import { StoriesPage, StoryComposer, StoryViewer } from '@/components/Stories.js';
-import { ComposeModal, FeaturesModal, ForwardModal, UserProfileModal } from '@/components/Modals.js';
+import { ComposeModal, FeaturesModal, ForwardModal } from '@/components/Modals.js';
+import ProfilePage from '@/components/ProfilePage.js';
 import { Logo } from '@/components/icons.js';
 import { Toasts } from '@/components/ui.js';
 import { api, toast } from '@/lib/api.js';
 import { makeT } from '@/lib/i18n.js';
+
+function PinLock({ t, lang, onUnlock }) {
+  const [pin, setPin] = useState('');
+  const [bad, setBad] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    setBusy(true); setBad(false);
+    try {
+      const r = await api('/me/pin/verify', { method: 'POST', body: { pin } });
+      if (r.verified) { onUnlock(); return; }
+      setBad(true); setPin('');
+    } catch { setBad(true); setPin(''); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div className="pinlock-wrap">
+      <div className="pinlock-card">
+        <div className="logo-big"><Logo size={44} /></div>
+        <h3 style={{ margin: '8px 0 4px' }}>{t('pinLock')}</h3>
+        <p style={{ color: 'var(--text2)', fontSize: 13, marginTop: 0 }}>{t('enterPin')}</p>
+        {bad && <div className="err-box">⚠️ {t('wrongPin')}</div>}
+        <input className="input pin-input" dir="ltr" inputMode="numeric" autoFocus maxLength={8} type="password"
+          value={pin} onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ''))}
+          onKeyDown={(e) => e.key === 'Enter' && pin.length >= 4 && submit()} placeholder="••••" />
+        <button className="btn btn-primary" style={{ width: '100%', marginTop: 10 }} disabled={busy || pin.length < 4} onClick={submit}>{t('unlock')}</button>
+      </div>
+    </div>
+  );
+}
 
 export default function Home() {
   const [boot, setBoot] = useState('loading');
@@ -30,7 +60,15 @@ export default function Home() {
   const [storyGroups, setStoryGroups] = useState([]);
   const [storyViewerIdx, setStoryViewerIdx] = useState(null);
   const [storyComposer, setStoryComposer] = useState(false);
-  const [profileUserId, setProfileUserId] = useState(null);
+  const [fullProfileId, setFullProfileId] = useState(null);
+  const [pinDone, setPinDone] = useState(() => { try { return sessionStorage.getItem('zc_pin_ok') === '1'; } catch { return false; } });
+  useEffect(() => {
+    if (me && me.pinEnabled) {
+      try {
+        if (sessionStorage.getItem('zc_pin_user') !== String(me.id)) { sessionStorage.removeItem('zc_pin_ok'); setPinDone(false); }
+      } catch {}
+    }
+  }, [me && me.id, me && me.pinEnabled]); // eslint-disable-line
   const [composeMode, setComposeMode] = useState(null);
   const [forwardMsg, setForwardMsg] = useState(null);
   const [featuresOpen, setFeaturesOpen] = useState(false);
@@ -113,7 +151,7 @@ export default function Home() {
       const u = sp.get('u'), c = sp.get('c');
       (async () => {
         if (u) {
-          try { const r = await api('/users/find', { method: 'POST', body: { query: u } }); setProfileUserId(r.user.id); } catch {}
+          try { const r = await api('/users/find', { method: 'POST', body: { query: u } }); setFullProfileId(r.user.id); } catch {}
         }
         if (c) {
           try {
@@ -436,7 +474,7 @@ export default function Home() {
         <div style={{ textAlign: 'center', color: '#fff' }}>
           <div className="logo-big"><Logo size={46} /></div>
           <div className="spinner" style={{ margin: '18px auto', borderColor: 'rgba(255,255,255,.3)', borderTopColor: '#fff' }} />
-          <b>OneGram | وان‌گرام</b>
+          <b>ZiraChat | زیرا چت</b>
         </div>
       </div>
     );
@@ -484,7 +522,7 @@ export default function Home() {
               me={me} t={t} lang={lang} refreshKey={contactsRefresh}
               onOpenChat={(c) => openChat(c)}
               onCall={startCall}
-              onOpenUser={(u) => setProfileUserId(u.id)}
+              onOpenUser={(u) => setFullProfileId(u.id)}
             />
           )}
           {sidebarTab === 'stories' && (
@@ -527,7 +565,7 @@ export default function Home() {
               onVote={votePoll}
               onForward={(m) => setForwardMsg(m)}
               onCall={startCall}
-              onOpenUser={(u) => setProfileUserId(u.id)}
+              onOpenUser={(u) => setFullProfileId(u.id)}
               onLoadOlder={loadOlder}
               onChanged={() => { loadChats(); fetchDetail(selectedChat.id, true); }}
               onChannelView={async (mid) => {
@@ -539,10 +577,10 @@ export default function Home() {
               <div className="logo-big" style={{ marginBottom: 16 }}><Logo size={44} /></div>
               <h2 style={{ margin: '0 0 6px' }}>{t('appName')}</h2>
               <p style={{ lineHeight: 1.9 }}>{t('selectChat')}</p>
-              <p style={{ fontSize: 13.5 }}>{lang === 'fa' ? 'پیام‌رسان سریع و امن با ۲۵۳ قابلیت اختصاصی' : 'Fast & secure messenger with 253 proprietary features'}</p>
+              <p style={{ fontSize: 13.5 }}>{lang === 'fa' ? 'پیام‌رسان سریع و امن با ۴۰۳ قابلیت اختصاصی' : 'Fast & secure messenger with 403 proprietary features'}</p>
               <div style={{ display: 'flex', gap: 9, justifyContent: 'center', marginTop: 16, flexWrap: 'wrap' }}>
                 <button className="btn btn-primary" onClick={() => setComposeMode('dm')}>💬 {t('newMessage')}</button>
-                <button className="btn btn-ghost" onClick={() => setFeaturesOpen(true)}>✨ {t('allFeatures')}</button>
+                {me.isAdmin && <button className="btn btn-ghost" onClick={() => setFeaturesOpen(true)}>✨ {t('allFeatures')}</button>}
               </div>
             </div>
           )}
@@ -560,14 +598,18 @@ export default function Home() {
           onDone={async (chat) => { setComposeMode(null); await loadChats(); setContactsRefresh((v) => v + 1); openChat(chat); toast(lang === 'fa' ? 'ساخته شد 🎉' : 'Created 🎉', 'check'); }}
         />
       )}
-      {profileUserId && (
-        <UserProfileModal
-          userId={profileUserId} me={me} t={t} lang={lang} chats={chats}
-          onClose={() => setProfileUserId(null)}
+      {fullProfileId && (
+        <ProfilePage
+          userId={fullProfileId} me={me} t={t} lang={lang} chats={chats}
+          onClose={() => setFullProfileId(null)}
           onOpenDm={async (u) => { const c = await openDmForUser(u); return c; }}
           onCall={(u, type) => startCall(u, type)}
           onChanged={() => { loadChats(); setContactsRefresh((v) => v + 1); }}
+          onOpenSettings={() => { setTab('settings'); setFullProfileId(null); }}
         />
+      )}
+      {me && me.pinEnabled && !pinDone && (
+        <PinLock t={t} lang={lang} onUnlock={() => { try { sessionStorage.setItem('zc_pin_ok', '1'); sessionStorage.setItem('zc_pin_user', String(me.id)); } catch {} setPinDone(true); }} />
       )}
       {forwardMsg && (
         <ForwardModal msg={forwardMsg} chats={chats} t={t} lang={lang} onClose={() => setForwardMsg(null)} onForward={doForward} />

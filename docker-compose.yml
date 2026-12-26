@@ -1,37 +1,56 @@
+# ZiraChat (زیرا چت) — production stack (no-port front door on 80/443)
+#
+# Default mode (Caddy): the app container is NOT published to the host.
+# Caddy listens on 80/443 and reverse-proxies to the app.
+#   docker compose up -d --build
+#
+# Cloudflare Tunnel mode (no open ports at all, Cloudflare SSL):
+#   CF_TUNNEL_TOKEN=... docker compose --profile tunnel up -d
+#
+# Direct port mode (dev / IP access): see docker-compose.direct.yml
 services:
-  onegram:
+  zirachats:
     build: .
-    container_name: onegram
+    container_name: zirachats
     restart: unless-stopped
     env_file: .env
     environment:
       NODE_ENV: production
+      # DB filename kept for data compatibility with existing deployments
       DATABASE_PATH: /app/data/onegram.db
       UPLOAD_DIR: /app/uploads
-    ports:
-      - "${PORT:-3000}:3000"
+    expose:
+      - "3000"
     volumes:
       - ./data:/app/data
       - ./uploads:/app/uploads
 
-  # ─── Optional HTTPS reverse proxy ───
-  # Usage:  1) put your domain in Caddyfile (copy Caddyfile.example)
-  #         2) set SITE_URL=https://yourdomain.com in .env
-  #         3) docker compose --profile https up -d
   caddy:
     image: caddy:2-alpine
-    container_name: onegram-caddy
+    container_name: zirachats-caddy
     restart: unless-stopped
-    profiles: ["https"]
     depends_on:
-      - onegram
+      - zirachats
     ports:
       - "80:80"
       - "443:443"
+      - "443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+
+  # Optional: Cloudflare Tunnel (outbound only, works behind NAT/firewall).
+  # Create a tunnel in Zero Trust → Networks → Tunnels, then point its
+  # public hostname (e.g. zirra.ir) to http://zirachats:3000 in the dashboard.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: zirachats-tunnel
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    depends_on:
+      - zirachats
+    command: tunnel --no-autoupdate run --token ${CF_TUNNEL_TOKEN:?set CF_TUNNEL_TOKEN in .env}
 
 volumes:
   caddy_data:

@@ -76,7 +76,7 @@ export function seedDemo() {
 
   // ── DM: سارا ──
   const sar = dm(anchor, U.sarahm.id);
-  const s1 = msg(sar, U.sarahm.id, 'سلام! مقاله جدید وان‌گرام رو خوندی؟', { at: now() - 300 * MIN });
+  const s1 = msg(sar, U.sarahm.id, 'سلام! مقاله جدید زیرا چت رو خوندی؟', { at: now() - 300 * MIN });
   msg(sar, anchor, 'آره، خیلی خوب بود. مخصوصاً بخش تماس تصویری 📱', { replyTo: s1, at: now() - 299 * MIN });
   msg(sar, U.sarahm.id, '', { type: 'poll', meta: { question: 'بهترین روز هفته برای دورهمی؟', options: ['پنجشنبه', 'جمعه', 'شنبه'], multiple: false }, at: now() - 200 * MIN });
 
@@ -128,11 +128,11 @@ export function seedDemo() {
 
   // ── Welcome ad ──
   run("INSERT INTO ads(title,body,link_url,active,created_by,created_at) VALUES(?,?,?,?,?,?)",
-    'وان‌گرام پلاس به‌زودی ✨', 'تماس تصویری گروهی و استیکرهای ویژه در راه است.', 'https://t.me/onegram', 1, anchor, now() - 3600e3);
+    'زیرا چت پلاس به‌زودی ✨', 'تماس تصویری گروهی و استیکرهای ویژه در راه است.', 'https://zirra.ir', 1, anchor, now() - 3600e3);
 
   // saved welcome note for anchor
   const saved = ensureSavedChat(anchor);
-  msg(saved.id, anchor, 'به وان‌گرام خوش آمدید 🎉\nاینجا پیام‌های ذخیره‌شده شماست.', { at: now() - 864e5 });
+  msg(saved.id, anchor, 'به زیرا چت خوش آمدید 🎉\nاینجا پیام‌های ذخیره‌شده شماست.', { at: now() - 864e5 });
   setSetting('seeded', '1');
   console.log('[OneGram] Demo seed created ✔');
 }

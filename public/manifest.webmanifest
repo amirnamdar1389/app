@@ -1,19 +1,19 @@
 {
-  "name": "وان‌گرام | OneGram",
-  "short_name": "وان‌گرام",
-  "description": "پیام‌رسان وان‌گرام — چت، گروه، کانال، تماس صوتی و تصویری، استوری",
+  "name": "زیرا چت | ZiraChat",
+  "short_name": "زیرا چت",
+  "description": "پیام‌رسان زیرا چت — چت، گروه، کانال، تماس صوتی و تصویری، استوری و بات",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#2aabee",
-  "theme_color": "#2aabee",
+  "background_color": "#6d5cff",
+  "theme_color": "#6d5cff",
   "icons": [
-    { "src": "/icons/onegram-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/onegram-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/onegram-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/zirachats-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/zirachats-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/zirachats-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "categories": ["social", "productivity"],
   "shortcuts": [
