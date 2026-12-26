@@ -1,0 +1,36 @@
+{
+  "name": "zirra-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "زیرا چت — پیام‌رسان فارسی، امن و سریع",
+  "scripts": {
+    "dev": "next dev --hostname 0.0.0.0",
+    "build": "next build",
+    "start": "next start --hostname 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "assets": "node scripts/assets.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "6.0.0",
+    "@fontsource-variable/vazirmatn": "6.0.0",
+    "@libsql/client": "0.15.15",
+    "lucide-react": "0.468.0",
+    "next": "15.5.31",
+    "pg": "8.16.3",
+    "react": "19.1.10",
+    "react-dom": "19.1.10",
+    "sharp": "0.34.5"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30",
+    "@types/pg": "8.15.4",
+    "@types/react": "19.1.6",
+    "@types/react-dom": "19.1.6",
+    "tsx": "4.20.3",
+    "typescript": "5.8.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

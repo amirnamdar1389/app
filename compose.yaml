@@ -1,0 +1,58 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://zirra:${POSTGRES_PASSWORD}@postgres:5432/zirra
+      DATA_DIR: /app/data
+      APP_URL: https://${DOMAIN:-app.zirra.ir}
+      ADMIN_PHONE: ${ADMIN_PHONE}
+      DEMO_MODE: "false"
+      SMS_IR_API_KEY: ${SMS_IR_API_KEY:-}
+      SMS_IR_TEMPLATE_ID: ${SMS_IR_TEMPLATE_ID:-}
+      SMS_IR_CODE_PARAMETER: ${SMS_IR_CODE_PARAMETER:-CODE}
+      NEXT_PUBLIC_TURN_URL: ${TURN_URL:-}
+      NEXT_PUBLIC_TURN_USERNAME: ${TURN_USERNAME:-}
+      NEXT_PUBLIC_TURN_PASSWORD: ${TURN_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - zirra_uploads:/app/data
+    networks: [zirra]
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: zirra
+      POSTGRES_USER: zirra
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - zirra_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zirra -d zirra"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [zirra]
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:-app.zirra.ir}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@zirra.ir}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+    networks: [zirra]
+volumes:
+  zirra_db:
+  zirra_uploads:
+  caddy_data:
+  caddy_config:
+networks:
+  zirra:

@@ -1,0 +1,8 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth';
+import { query, initDb } from '@/lib/db';
+import { randomUUID } from 'node:crypto';
+
+export async function GET() { try { await requireUser(); await initDb(); const rows=await query<{payload:string}>('SELECT payload FROM stories'); return NextResponse.json(rows.map(r=>JSON.parse(r.payload)).filter(s=>Date.now()-s.createdAt<86400000)); } catch { return NextResponse.json({error:'لطفاً وارد شوید.'},{status:401}); } }
+export async function POST(request: NextRequest) { try { const user=await requireUser(); await initDb(); const body=await request.json(); if(!body.image) return NextResponse.json({error:'تصویر لازم است.'},{status:400}); const story={id:randomUUID(),name:user.name,avatar:user.avatar,image:body.image,text:String(body.text||'').slice(0,200),color:'#1688ed',createdAt:Date.now(),owner:user.numericId}; await query('INSERT INTO stories (id,payload) VALUES (?,?)',[story.id,JSON.stringify(story)]); return NextResponse.json(story,{status:201}); } catch { return NextResponse.json({error:'استوری ذخیره نشد.'},{status:400}); } }
+export async function DELETE(request: NextRequest) { try { const user=await requireUser(); await initDb(); const id=request.nextUrl.searchParams.get('id'); if(!id) return NextResponse.json({error:'id required'},{status:400}); const rows=await query<{payload:string}>('SELECT payload FROM stories WHERE id=?',[id]); if(rows[0] && JSON.parse(rows[0].payload).owner===user.numericId) await query('DELETE FROM stories WHERE id=?',[id]); return NextResponse.json({ok:true}); } catch { return NextResponse.json({error:'حذف نشد.'},{status:400}); } }

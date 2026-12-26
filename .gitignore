@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.env
+.env.local
+.env.production
+data/
+*.log
+*.tsbuildinfo
+playwright-report/
+test-results/
+__pycache__/
+*.pyc

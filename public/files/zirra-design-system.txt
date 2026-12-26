@@ -1,0 +1,8 @@
+Zirra Chat — Design System (demo attachment)
+
+This is a demonstration attachment. The original Figma source is not included.
+Colors: primary #1688ed, navy #132b45, surface #ffffff, background #edf4f8.
+Typography: Vazirmatn Variable (Persian), Inter Variable (Latin).
+Icons: Lucide (ISC license).
+Spacing: 4 / 8 / 12 / 16 / 24 / 32 px.
+Radius: 8 / 12 / 16 / 24 px.
