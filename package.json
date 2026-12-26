@@ -1,0 +1,24 @@
+{
+  "name": "onegram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OneGram — a full Telegram-like messenger web app (Next.js + SQLite). پیام‌رسان وان‌گرام",
+  "scripts": {
+    "dev": "next dev -H 0.0.0.0 -p 3000",
+    "build": "next build",
+    "start": "next start -H 0.0.0.0 -p ${PORT:-3000}",
+    "icons": "node scripts/gen-icons.mjs && node scripts/build-icons.mjs",
+    "features": "node scripts/gen-features-md.mjs"
+  },
+  "dependencies": {
+    "next": "^15.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

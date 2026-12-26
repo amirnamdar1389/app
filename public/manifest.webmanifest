@@ -1,0 +1,22 @@
+{
+  "name": "وان‌گرام | OneGram",
+  "short_name": "وان‌گرام",
+  "description": "پیام‌رسان وان‌گرام — چت، گروه، کانال، تماس صوتی و تصویری، استوری",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#2aabee",
+  "theme_color": "#2aabee",
+  "icons": [
+    { "src": "/icons/onegram-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/onegram-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/onegram-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "categories": ["social", "productivity"],
+  "shortcuts": [
+    { "name": "گفتگوها", "url": "/" }
+  ]
+}

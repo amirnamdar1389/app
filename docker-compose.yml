@@ -1,0 +1,38 @@
+services:
+  onegram:
+    build: .
+    container_name: onegram
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_PATH: /app/data/onegram.db
+      UPLOAD_DIR: /app/uploads
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+
+  # ─── Optional HTTPS reverse proxy ───
+  # Usage:  1) put your domain in Caddyfile (copy Caddyfile.example)
+  #         2) set SITE_URL=https://yourdomain.com in .env
+  #         3) docker compose --profile https up -d
+  caddy:
+    image: caddy:2-alpine
+    container_name: onegram-caddy
+    restart: unless-stopped
+    profiles: ["https"]
+    depends_on:
+      - onegram
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

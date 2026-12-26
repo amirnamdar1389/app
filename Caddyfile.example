@@ -1,0 +1,7 @@
+# Copy to Caddyfile and replace the domain. Then:
+#   docker compose --profile https up -d
+# Caddy automatically provisions a free Let's Encrypt HTTPS certificate.
+yourdomain.com {
+	encode gzip
+	reverse_proxy onegram:3000
+}
