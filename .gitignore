@@ -1,0 +1,32 @@
+# Environment & secrets (NEVER commit real credentials)
+.env
+.env.local
+.env.production
+*.pem
+*.key
+backend/data/
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+
+# Dependencies & builds
+node_modules/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+realtime/node_modules/
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

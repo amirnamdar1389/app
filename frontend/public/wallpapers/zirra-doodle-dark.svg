@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280" width="280" height="280" fill="none">
+  <g stroke="#93C5FD" stroke-opacity="0.09" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 42c0-10 9-18 22-18s22 8 22 18-9 18-22 18c-3 0-6-.4-9-1.2L39 64l2.5-9.5C38 49.5 36 45.9 36 42z"/>
+    <path d="M126 30h18l-14 14h16"/>
+    <rect x="206" y="42" width="22" height="18" rx="4"/>
+    <path d="M211 42v-5a6 6 0 0 1 12 0v5"/>
+    <path d="M62 118l4 9 10 1-7.5 6.5 2.5 9.5L62 139l-9 5 2.5-9.5L48 128l10-1z"/>
+    <path d="M142 128v-8a14 14 0 0 1 28 0v8"/>
+    <rect x="139" y="124" width="6" height="12" rx="3"/>
+    <rect x="167" y="124" width="6" height="12" rx="3"/>
+    <circle cx="234" cy="128" r="12"/>
+    <ellipse cx="234" cy="128" rx="22" ry="6" transform="rotate(-18 234 128)"/>
+    <rect x="28" y="196" width="28" height="20" rx="5"/>
+    <circle cx="42" cy="206" r="5"/>
+    <path d="M35 196l2-4h10l2 4"/>
+    <rect x="122" y="192" width="12" height="20" rx="6"/>
+    <path d="M116 205a12 12 0 0 0 24 0M128 217v7M122 224h12"/>
+    <path d="M214 192l14 5v11c0 9-6 16-14 19-8-3-14-10-14-19v-11l14-5z"/>
+    <path d="M209 208l4 4 7-8"/>
+    <circle cx="102" cy="76" r="2.2"/>
+    <circle cx="188" cy="84" r="2.2"/>
+    <circle cx="98" cy="166" r="2"/>
+    <circle cx="188" cy="168" r="2"/>
+    <circle cx="164" cy="248" r="2.2"/>
+    <path d="M40 250h14M104 254l3-6 3 6-3 6zM236 250l8-8m0 8l-8-8"/>
+  </g>
+</svg>

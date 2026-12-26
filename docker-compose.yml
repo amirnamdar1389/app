@@ -1,0 +1,83 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-zirra_chat}
+      POSTGRES_USER: ${POSTGRES_USER:-zirra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - zirra_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-zirra} -d ${POSTGRES_DB:-zirra_chat}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - zirra_internal
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      ENV: production
+    volumes:
+      - zirra_uploads:/app/uploads
+      - zirra_backend_data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "8000"
+    networks:
+      - zirra_internal
+
+  realtime:
+    build: ./realtime
+    restart: unless-stopped
+    environment:
+      REALTIME_PORT: 4000
+    expose:
+      - "4000"
+    networks:
+      - zirra_internal
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      BACKEND_INTERNAL_URL: http://backend:8000
+    depends_on:
+      - backend
+    expose:
+      - "3000"
+    networks:
+      - zirra_internal
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx/zirra.conf:/etc/nginx/conf.d/default.conf:ro
+      - zirra_uploads:/var/www/uploads:ro
+    depends_on:
+      - frontend
+      - backend
+      - realtime
+    networks:
+      - zirra_internal
+
+volumes:
+  zirra_pgdata:
+  zirra_uploads:
+  zirra_backend_data:
+
+networks:
+  zirra_internal:
+    driver: bridge
