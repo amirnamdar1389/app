@@ -58,8 +58,11 @@ sudo portal update --ref v1.5.1
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/amirnamdar1389/app/main/scripts/upgrade.sh \
-  | sudo bash -s -- --ref v1.5.1
+  | sudo bash -s
 ```
+
+بدون `--ref` آخرین نسخهٔ منتشرشده نصب می‌شود. اگر محل نصب را اشتباه تشخیص داد،
+`--prefix /path/to/portal` را اضافه کنید؛ برای دیدن برنامه بدون تغییر چیزی `--dry-run`.
 
 آپدیت **git-versioned** است: ابتدا از کد فعلی نسخهٔ پشتیبان می‌گیرد، سپس تگ جدید را checkout می‌کند،
 داده‌ها را migrate می‌کند، سرویس را ری‌استارت می‌کند و اگر health-check شکست بخورد **به‌صورت خودکار
@@ -277,7 +280,7 @@ node --test tests/ui.test.js                        # ۲ سناریوی سراس
 | نشانه | راه‌حل |
 |---|---|
 | دکمهٔ «بعدی» در ویزارد نصب کار نمی‌کرد | در v1.5 رفع شد؛ با `sudo portal update` یا `scripts/upgrade.sh` به‌روزرسانی کنید |
-| `portal update` → «no installation found» | `sudo bash scripts/upgrade.sh --ref v1.5.1` (محل نصب را خودکار پیدا می‌کند) |
+| `portal update` → «no installation found» | `sudo bash scripts/upgrade.sh` (محل نصب را خودکار پیدا می‌کند؛ در صورت نیاز `--prefix`) |
 | `curl: (22) ... 404` هنگام نصب | فایل نصب روی شاخهٔ دیگری است؛ `PORTAL_BRANCH=<branch>` را تنظیم کنید یا شاخه را به `main` مرج کنید |
 | پنل باز نمی‌شود | `portal status` و `portal logs 100` |
 | هشدار گواهی مرورگر | گواهی self-signed است؛ `--email` بدهید و دوباره نصب کنید |

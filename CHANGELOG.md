@@ -4,6 +4,22 @@ All notable changes to Portal are documented here.
 Versions follow [SemVer](https://semver.org) and are tagged `vX.Y.Z` in git —
 `portal update` installs the newest tag.
 
+## v1.5.2 — 2026-12-27
+
+### Changed
+- **`scripts/upgrade.sh` detection is now reliable.** The order is: explicit
+  `--prefix`, then the `portal-panel` (or any other) systemd unit whose
+  `ExecStart`/`WorkingDirectory` points at the panel, then the `node` process
+  that is actually serving it (argument path or `/proc/<pid>/cwd`), and only
+  then the conventional directories (`/opt/portal`, `/usr/local/portal`, …).
+  Installations that live outside `/opt/portal` are found without `--prefix`.
+- **`--ref` is optional**: without it the script asks the GitHub API for the
+  newest release tag (falling back to `main`), instead of reinstalling the ref
+  that is already installed. This is what "update" should mean.
+- Restart step: finds any systemd unit that serves the detected directory (not
+  just `portal-panel`), understands `pm2`, and prints the exact manual restart
+  command when the panel runs unmanaged.
+
 ## v1.5.1 — 2026-12-27
 
 ### Added

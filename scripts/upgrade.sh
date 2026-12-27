@@ -44,8 +44,8 @@ ${C_BOLD}Portal upgrade${C_RESET} — repair/refresh any installation layout
 
 Usage: sudo bash upgrade.sh [options]
 
-  --ref <git-ref>    tag or branch to install (default: the ref that is installed,
-                     then v-latest tag, then main)
+  --ref <git-ref>    tag or branch to install (default: the latest GitHub release tag,
+                     falling back to main)
   --repo <url>       repository                          (default: ${REPO_URL})
   --prefix <dir>     panel directory                     (default: auto-detect)
   --domain <host>    domain, only used by the fresh-install fallback
@@ -100,24 +100,33 @@ detect_prefix() {
     printf '%s' "$PREFIX_ARG"
     return
   fi
-  local candidate
-  for candidate in /opt/portal /usr/local/portal /usr/lib/portal /root/portal /root/app \
-      /home/*/portal /home/*/app /srv/portal /var/www/portal; do
-    if looks_like_portal "$candidate"; then printf '%s' "$candidate"; return; fi
-  done
-  # systemd unit
+
+  # 1) the systemd unit is the strongest signal — it is what the service runs
   if command -v systemctl >/dev/null 2>&1; then
-    candidate="$(systemctl cat portal-panel 2>/dev/null | sed -n 's/.*ExecStart=.*\(\/[^ ]*\)\/server\.js.*/\1/p' | head -n1 || true)"
-    if looks_like_portal "${candidate:-}"; then printf '%s' "$candidate"; return; fi
+    local from_unit
+    from_unit="$(systemctl cat portal-panel 2>/dev/null | sed -n 's/.*ExecStart=.*\(\/[^ ]*\)\/server\.js.*/\1/p' | head -n1 || true)"
+    if looks_like_portal "${from_unit:-}"; then printf '%s' "$from_unit"; return; fi
+    from_unit="$(systemctl cat portal-panel 2>/dev/null | sed -n 's/^WorkingDirectory=//p' | head -n1 || true)"
+    if looks_like_portal "${from_unit:-}"; then printf '%s' "$from_unit"; return; fi
   fi
-  # running process (absolute path in argv)
-  candidate="$(ps -eo args 2>/dev/null | sed -n 's#.*node[^ ]* \([^ ]*\)/server\.js.*#\1#p' | head -n1 || true)"
-  if looks_like_portal "${candidate:-}"; then printf '%s' "$candidate"; return; fi
-  # running process started as `node server.js` → look at its working directory
-  local pid
-  for pid in $(pgrep -f 'node .*server\.js' 2>/dev/null || true); do
-    candidate="$(readlink -f "/proc/${pid}/cwd" 2>/dev/null || true)"
-    if looks_like_portal "${candidate:-}"; then printf '%s' "$candidate"; return; fi
+
+  # 2) the node process that is actually serving the panel
+  local pid args dir candidate
+  for pid in $(pgrep -f 'server\.js' 2>/dev/null || true); do
+    [ "$(cat "/proc/${pid}/comm" 2>/dev/null)" = "node" ] || continue
+    args="$(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null || true)"
+    dir="$(printf '%s\n' "$args" | sed -n 's#.*[ ]\(/[^ ]*\)/server\.js.*#\1#p' | head -n1)"
+    if ! looks_like_portal "${dir:-}"; then
+      dir="$(readlink -f "/proc/${pid}/cwd" 2>/dev/null || true)"
+    fi
+    if looks_like_portal "${dir:-}"; then printf '%s' "$dir"; return; fi
+    dir=""
+  done
+
+  # 3) last resort: the conventional locations (only real installations)
+  for candidate in /opt/portal /usr/local/portal /usr/lib/portal /srv/portal /var/www/portal \
+      /root/portal /root/app /home/*/portal /home/*/app; do
+    if looks_like_portal "$candidate"; then printf '%s' "$candidate"; return; fi
   done
   printf ''
 }
@@ -128,12 +137,21 @@ install_json="${PORTAL_CONFIGDIR:-/etc/portal}/install.json"
 
 INSTALLED_REF=""
 [ -n "$install_json" ] && INSTALLED_REF="$(json_get "$install_json" ref)"
+latest_ref() {
+  local tag=""
+  tag="$(curl -fsSL -m 12 "https://api.github.com/repos/${REPO_SLUG}/releases/latest" 2>/dev/null \
+    | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1 || true)"
+  if [ -z "$tag" ]; then
+    tag="$(curl -fsSL -m 12 "https://api.github.com/repos/${REPO_SLUG}/tags?per_page=50" 2>/dev/null \
+      | sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\(v[0-9][^"]*\)".*/\1/p' | sort -V | tail -n1 || true)"
+  fi
+  printf '%s' "${tag:-main}"
+}
+
 if [ -z "$REF" ]; then
-  if [ -n "$INSTALLED_REF" ]; then
-    REF="$INSTALLED_REF"
-  elif [ -n "$PREFIX" ] && [ -d "$PREFIX/.git" ]; then
-    REF="$(git -C "$PREFIX" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
-    [ "$REF" = "HEAD" ] && REF=""
+  REF="$(latest_ref)"
+  if [ -n "$INSTALLED_REF" ] && [ "$REF" != "$INSTALLED_REF" ]; then
+    info "installed ref ${INSTALLED_REF} → ${REF}"
   fi
 fi
 
@@ -266,19 +284,46 @@ health() {
   return 1
 }
 
+find_unit() {
+  [ -d /run/systemd/system ] || return 0
+  local unit
+  for unit in portal-panel portal; do
+    if systemctl cat "$unit" >/dev/null 2>&1; then printf '%s' "$unit"; return; fi
+  done
+  for unit in $(systemctl list-unit-files --type=service --no-legend 2>/dev/null | awk '{print $1}'); do
+    if systemctl cat "$unit" 2>/dev/null | grep -q -- "$PREFIX/server.js\|WorkingDirectory=$PREFIX"; then
+      printf '%s' "$unit"
+      return
+    fi
+  done
+}
+
 step "Restarting the panel"
 RESTARTED=0
-if command -v systemctl >/dev/null 2>&1 && systemctl cat portal-panel >/dev/null 2>&1; then
+SERVICE_UNIT="$(find_unit)"
+if [ -n "$SERVICE_UNIT" ]; then
   if [ "$DRY_RUN" = "1" ]; then
-    info "[dry-run] systemctl restart portal-panel"
-  elif systemctl restart portal-panel; then
+    info "[dry-run] systemctl restart ${SERVICE_UNIT}"
+  elif systemctl restart "$SERVICE_UNIT"; then
     RESTARTED=1
-    ok "portal-panel restarted"
+    ok "${SERVICE_UNIT} restarted"
   else
-    warn "systemctl restart failed — see: journalctl -u portal-panel -n 60"
+    warn "systemctl restart ${SERVICE_UNIT} failed — see: journalctl -u ${SERVICE_UNIT} -n 60"
+  fi
+elif command -v pm2 >/dev/null 2>&1 && pm2 describe portal >/dev/null 2>&1; then
+  if [ "$DRY_RUN" = "1" ]; then
+    info "[dry-run] pm2 restart portal"
+  elif pm2 restart portal >/dev/null 2>&1; then
+    RESTARTED=1
+    ok "pm2 process 'portal' restarted"
+  else
+    warn "pm2 restart failed — run: pm2 restart portal"
   fi
 else
-  warn "no portal-panel.service found — start the panel manually (node ${PREFIX}/server.js)"
+  warn "no systemd unit serving ${PREFIX} was found"
+  warn "the new files are in place — restart the panel yourself, e.g.:"
+  warn "  cd ${PREFIX} && node server.js"
+  warn "or, if it runs in tmux/screen/docker, restart it there"
 fi
 
 if [ "$DRY_RUN" = "1" ]; then
@@ -294,7 +339,7 @@ if [ "$RESTARTED" = "1" ]; then
   else
     warn "health check failed — rolling back to the backup"
     tar -xzf "$BACKUP_FILE" -C "$PREFIX"
-    systemctl restart portal-panel || true
+    [ -n "$SERVICE_UNIT" ] && { systemctl restart "$SERVICE_UNIT" || true; }
     sleep 3
     if health; then
       warn "rolled back to v${OLD_VERSION}"
