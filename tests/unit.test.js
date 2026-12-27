@@ -15,6 +15,8 @@ const totp = require('../lib/totp');
 const auth = require('../lib/auth');
 const wgconf = require('../lib/wgconf');
 const openapi = require('../lib/openapi');
+const http = require('../lib/http');
+const { defaultSettings } = require('../lib/store');
 
 test('WireGuard keypair matches the openssl x25519 implementation', () => {
   let available = true;
@@ -212,4 +214,49 @@ test('crypto primitives used by the scheduler are stable', () => {
   assert.equal(util.pct(5, 10), 50);
   assert.equal(util.pct(5, 0), 0);
   assert.equal(crypto.randomUUID().length, 36);
+});
+
+test('WireGuard endpoint host is separate from the panel host', () => {
+  const settings = defaultSettings();
+  settings.publicHost = 'app.zirra.ir';        // panel, may sit behind a CDN
+  settings.domain = 'app.zirra.ir';
+  const server = { listenPort: 51820, mtu: 1420, addressV4: '10.66.66.1/24', publicKey: 'SRVKEY' };
+  const peer = {
+    name: 'test', privateKey: 'PRIV', publicKey: 'PUB', ip: '10.66.66.2', ip6: 'fd42:42:42::2',
+    allowedIps: '', mtu: 0, keepalive: 0, serverId: 'srv', dnsPreset: '',
+  };
+
+  const fallback = wgconf.renderClientConf(peer, server, settings);
+  assert.ok(fallback.includes('Endpoint = app.zirra.ir:51820'));
+
+  settings.wgDefaults.endpointHost = 'vpn.zirra.ir'; // DNS-only record for UDP
+  const withEndpoint = wgconf.renderClientConf(peer, server, settings);
+  assert.ok(withEndpoint.includes('Endpoint = vpn.zirra.ir:51820'));
+  assert.ok(!withEndpoint.includes('Endpoint = app.zirra.ir'));
+
+  const overridden = wgconf.renderClientConf(peer, server, settings, { endpointHost: '203.0.113.9' });
+  assert.ok(overridden.includes('Endpoint = 203.0.113.9:51820'));
+});
+
+test('CDN and private address detection drives proxy trust', () => {
+  assert.equal(util.isCloudflareIp('104.16.132.229'), true);
+  assert.equal(util.isCloudflareIp('172.64.1.1'), true);
+  assert.equal(util.isCloudflareIp('2606:4700:3033::6815:1a9b'), true);
+  assert.equal(util.isCloudflareIp('8.8.8.8'), false);
+  assert.equal(util.isCloudflareIp('2001:db8::1'), false);
+
+  assert.equal(util.isPrivateIp('10.1.2.3'), true);
+  assert.equal(util.isPrivateIp('192.168.1.1'), true);
+  assert.equal(util.isPrivateIp('172.20.0.1'), true);
+  assert.equal(util.isPrivateIp('fd42:42:42::1'), true);
+  assert.equal(util.isPrivateIp('1.1.1.1'), false);
+  assert.equal(util.isLoopbackIp('::ffff:127.0.0.1'), true);
+
+  const req = (remote, headers) => ({ socket: { remoteAddress: remote }, headers });
+  // direct client spoofing X-Forwarded-For is ignored
+  assert.equal(http.clientIp(req('203.0.113.5', { 'x-forwarded-for': '1.2.3.4' })), '203.0.113.5');
+  // Cloudflare edge sets cf-connecting-ip
+  assert.equal(http.clientIp(req('104.16.1.1', { 'cf-connecting-ip': '198.51.100.7', 'x-forwarded-for': '198.51.100.7' })), '198.51.100.7');
+  // local reverse proxy is trusted
+  assert.equal(http.clientIp(req('127.0.0.1', { 'x-forwarded-for': '198.51.100.9, 10.0.0.1' })), '198.51.100.9');
 });

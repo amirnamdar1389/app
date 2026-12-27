@@ -36,8 +36,9 @@ function has(name) {
   return process.argv.includes(`--${name}`);
 }
 function positional(offset = 0) {
-  const rest = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-  return rest[offset] || '';
+  // argv[2] is the command itself — positional arguments start after it
+  const rest = process.argv.slice(2).filter((a) => !a.startsWith('-'));
+  return rest[offset + 1] || '';
 }
 
 function installInfo() {
@@ -267,6 +268,48 @@ const commands = {
     exec('bash', [path.join(HOME, 'scripts', 'uninstall.sh'), ...args], { stdio: 'inherit' });
   },
 
+  tls() {
+    const crypto = require('crypto');
+    const certFile = positional(0) || arg('cert', '');
+    const keyFile = positional(1) || arg('key', '');
+    if (!certFile || !keyFile) {
+      fail('usage: portal tls <fullchain.pem> <privkey.pem>   (e.g. a Cloudflare Origin Certificate)');
+    }
+    const read = (file) => {
+      try {
+        return fs.readFileSync(file, 'utf8');
+      } catch {
+        return fail(`cannot read ${file}`);
+      }
+    };
+    const certPem = read(certFile);
+    const keyPem = read(keyFile);
+    let x509;
+    let key;
+    try {
+      x509 = new crypto.X509Certificate(certPem);
+      key = crypto.createPrivateKey(keyPem);
+    } catch (err) {
+      fail(`invalid certificate or key: ${err.message}`);
+    }
+    if (!x509.checkPrivateKey(key)) fail('the certificate does not match the private key');
+    const dir = paths.TLS_DIR;
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(path.join(dir, 'portal.crt'), certPem, { mode: 0o644 });
+    fs.writeFileSync(path.join(dir, 'portal.key'), keyPem, { mode: 0o600 });
+    ok(`certificate installed → ${path.join(dir, 'portal.crt')}`);
+    say(`  subject   ${String(x509.subject).replace(/\n/g, ', ')}`);
+    say(`  issuer    ${String(x509.issuer).replace(/\n/g, ', ')}`);
+    say(`  valid to  ${x509.validTo}`);
+    if (systemdAvailable()) {
+      const res = spawnSync('systemctl', ['restart', 'portal-panel'], { stdio: 'ignore' });
+      if (res.status === 0) ok('portal-panel restarted with the new certificate');
+      else warn('certificate installed — restart the panel yourself: systemctl restart portal-panel');
+    } else {
+      warn('systemd not available — restart the panel yourself to load the certificate');
+    }
+  },
+
   version() {
     say(paths.version);
   },
@@ -285,6 +328,7 @@ ${C.b}Usage${C.r}: portal <command> [options]
   ${C.c}peers${C.r}                  list peers with usage and expiry
   ${C.c}passwd${C.r}                 reset the owner password
   ${C.c}backup${C.r}                 write a JSON backup of the panel database
+  ${C.c}tls <cert> <key>${C.r}       install a TLS certificate (e.g. Cloudflare Origin)
   ${C.c}update [--check]${C.r}       update to the newest release (with rollback)
   ${C.c}uninstall [--purge]${C.r}    remove the panel
   ${C.c}version${C.r}                print the installed version

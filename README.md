@@ -188,6 +188,7 @@ portal status          # وضعیت سرویس، پنل، کاربران
 portal doctor          # عیب‌یابی کامل (wg، sysctl، گواهی، سرویس، دیسک…)
 portal logs 200 -f     # لاگ زنده
 portal peers           # جدول کاربران با حجم و انقضا
+portal tls crt.pem key.pem   # نصب گواهی (مثلاً Cloudflare Origin) + ری‌استارت
 portal backup          # پشتیبان JSON در /var/backups/portal
 portal passwd          # تغییر رمز مالک
 portal update --check  # بررسی آپدیت
@@ -262,6 +263,7 @@ node --test tests/ui.test.js                        # تست سراسری راب
 | پنل باز نمی‌شود | `portal status` و `portal logs 100` |
 | هشدار گواهی مرورگر | گواهی self-signed است؛ `--email` بدهید و دوباره نصب کنید |
 | کاربر وصل نمی‌شود | `portal doctor` · پورت UDP در فایروال/کلاد باز باشد · `sysctl net.ipv4.ip_forward` |
+| وصل می‌شود ولی هیچ سایتی باز نمی‌شود (پروکسی کلادفلر) | رکورد **Endpoint** باید DNS-only باشد؛ در «تنظیمات → وایرگارد → هاست Endpoint» یک نام بدون پروکسی یا IP سرور بگذارید |
 | سرعت پایین | MTU را روی 1380/1280 آزمایش کنید · `bbr` فعال باشد |
 | «حالت شبیه‌سازی» | `wg` روی هاست نصب نیست؛ `apt install wireguard-tools` |
 

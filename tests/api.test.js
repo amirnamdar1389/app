@@ -233,6 +233,27 @@ test('settings update persists and re-applies interfaces', async () => {
   await api.del(`/api/peers/${peer.json.peer.id}`);
 });
 
+test('peer Endpoint follows the DNS-only endpoint host, subscriptions follow the panel host', async () => {
+  const res = await api.patch('/api/settings', {
+    publicHost: 'app.zirra.ir',
+    subscription: { enabled: true, path: 'sub', baseUrl: 'https://app.zirra.ir' },
+    wgDefaults: { endpointHost: 'vpn.zirra.ir' },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.json.wgDefaults.endpointHost, 'vpn.zirra.ir');
+
+  const peer = await api.post('/api/peers', { name: 'CDN-Safe' });
+  assert.equal(peer.status, 201);
+  assert.ok(peer.json.config.includes('Endpoint = vpn.zirra.ir:51820'));
+  assert.ok(peer.json.subscriptionUrl.startsWith('https://app.zirra.ir/sub/'));
+
+  // clearing the field falls back to the panel host
+  await api.patch('/api/settings', { wgDefaults: { endpointHost: '' } });
+  const detail = await api.get(`/api/peers/${peer.json.peer.id}`);
+  assert.ok(detail.json.config.includes('Endpoint = app.zirra.ir:51820'));
+  await api.del(`/api/peers/${peer.json.peer.id}`);
+});
+
 test('API keys enforce scopes on the v1 surface', async () => {
   const readKey = await api.post('/api/apikeys', { name: 'read-only', scopes: ['read'] });
   assert.equal(readKey.status, 201);

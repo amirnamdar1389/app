@@ -150,6 +150,100 @@ certbot renew --deploy-hook /etc/letsencrypt/renewal-hooks/deploy/portal.sh
 
 ---
 
+## ۷.۵ کلادفلر (پروکسی / ابر نارنجی) — مهم
+
+کلادفلر فقط ترافیک **HTTP/HTTPS** را پروکسی می‌کند. این یعنی:
+
+| رکورد | حالت لازم | دلیل |
+|---|---|---|
+| `app.zirra.ir` (پنل) | می‌تواند **Proxy (ابر نارنجی)** باشد | فقط TCP/443 است |
+| `vpn.zirra.ir` (Endpoint وایرگارد) | باید **DNS only (ابر خاکستری)** باشد | WireGuard روی **UDP** است و کلادفلر UDP را پروکسی نمی‌کند |
+
+> اگر نام Endpoint هم پروکسی شود، همهٔ کلاینت‌ها به IP کلادفلر وصل می‌شوند و **هیچ تونلی بالا نمی‌آید**.
+> پنل این حالت را در صفحهٔ «سیستم → عیب‌یابی» با خطای
+> «is a Cloudflare proxy — set a DNS-only endpoint host» نشان می‌دهد.
+
+### ۱) تنظیم درست DNS
+
+```text
+A   app.zirra.ir   203.0.113.10   Proxy ON    ← پنل
+A   vpn.zirra.ir   203.0.113.10   Proxy OFF   ← وایرگارد (DNS only)
+```
+
+سپس در پنل → **تنظیمات → وایرگارد → هاست Endpoint** مقدار `vpn.zirra.ir` را بگذارید
+(اگر رکورد DNS-only ندارید، همان IP سرور را بگذارید).
+
+### ۲) گواهی TLS برای حالتِ پروکسی
+
+وقتی ابر نارنجی روشن است، TLS در لبهٔ کلادفلر خاتمه می‌یابد و کلادفلر به سرور شما وصل می‌شود.
+سه گزینه دارید:
+
+| گزینهٔ SSL/TLS در کلادفلر | نیازمندی | توصیه |
+|---|---|---|
+| **Full (strict)** | گواهی معتبر روی سرور | ✅ بهترین — گواهی Origin نصب کنید |
+| **Full** | هر گواهی (حتی self-signed) | ⚠️ کار می‌کند ولی اعتبارسنجی ندارد |
+| **Flexible** | HTTP روی سرور | ❌ استفاده نکنید |
+
+**Flexible را انتخاب نکنید**: در این حالت کلادفلر با HTTP به سرور وصل می‌شود، کوکی نشست پنل
+`Secure` است و مرورگر آن را روی لینک HTTPS… ارسال می‌کند اما سرور شما را HTTP می‌بیند → رفتار
+غیرقابل پیش‌بینی، و ترافیک بین کلادفلر و سرور بدون رمز عبور می‌کند.
+
+### ۳) گواهی Origin کلادفلر (۱۵ ساله، رایگان)
+
+```bash
+# 1) در کلادفلر: SSL/TLS → Origin Server → Create Certificate
+#    (Hostnames: app.zirra.ir)  سپس cert و key را ذخیره کنید
+sudo portal tls origin.pem origin.key     # اعتبارسنجی + نصب + ری‌استارت خودکار
+
+# 2) در کلادفلر: SSL/TLS → Overview → Full (strict)
+```
+
+`portal tls` قبل از نصب بررسی می‌کند که گواهی معتبر و **متعلق به همان کلید خصوصی** باشد،
+سپس با مجوز `0644/0600` در `/etc/portal/tls/` می‌نشیند.
+
+### ۴) اگر Let's Encrypt می‌خواهید
+
+با ابر نارنجی روشن، `certbot --standalone` (چالش HTTP-01) کار **نمی‌کند** چون پورت ۸۰ در لبهٔ
+کلادفلر است. یکی از این راه‌ها:
+
+* موقتاً رکورد را **DNS only** کنید، گواهی بگیرید، بعد پروکسی را روشن کنید (گواهی ۹۰ روزه، تمدید باید تکرار شود)؛
+* یا از **DNS-01** استفاده کنید:
+  ```bash
+  sudo apt install -y python3-certbot-dns-cloudflare
+  sudo certbot certonly --dns-cloudflare --dns-cloudflare-credentials ~/.secrets/cf.ini        -d app.zirra.ir --deploy-hook /etc/letsencrypt/renewal-hooks/deploy/portal.sh
+  ```
+* یا همان **Origin Certificate** کلادفلر را نصب کنید (ساده‌ترین و پایدارترین).
+
+### ۵) تنظیمات پیشنهادی کلادفلر برای پنل
+
+| بخش | مقدار |
+|---|---|
+| SSL/TLS → Edge Certificates → **Always Use HTTPS** | On |
+| SSL/TLS → **Minimum TLS Version** | TLS 1.2 |
+| Speed → **Rocket Loader** | **Off** (JS را دستکاری می‌کند و SPA را می‌شکند) |
+| Caching → **Cache Level** | Standard (فایل‌های `/assets/*` کش می‌شوند، `/api/*` نه) |
+| Network → **WebSockets** | On |
+| Security → **Bot Fight Mode** | در صورت استفاده از API با کلید، Off |
+| Security → WAF → **Rate limiting** | اختیاری: ۶۰ درخواست در دقیقه برای `/api/*` |
+
+هدر `Cache-Control` پنل برای `/api/*` برابر `no-store` است و برای فایل‌های استاتیک کش طولانی دارد؛
+پس نیازی به Page Rule خاصی نیست.
+
+### ۶) IP واقعی کاربران
+
+پنل هدر `CF-Connecting-IP` را **فقط** وقتی می‌پذیرد که اتصال از محدودهٔ IPهای کلادفلر بیاید؛
+یک مهاجم نمی‌تواند با جعل `X-Forwarded-For` لاگ/محدودیت نرخ را دور بزند.
+اگر از nginx یا Caddy جلوی پنل استفاده می‌کنید، `PORTAL_TRUST_PROXY=1` را در سرویس ست کنید:
+
+```bash
+sudo systemctl edit portal-panel
+# [Service]
+# Environment=PORTAL_TRUST_PROXY=1
+sudo systemctl restart portal-panel
+```
+
+---
+
 ## ۸. عیب‌یابی
 
 ### پنل باز نمی‌شود

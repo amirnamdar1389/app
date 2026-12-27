@@ -235,6 +235,9 @@
       panels.wg = '<div class="grid cols-2">' +
         '<div class="field"><label>' + esc(t('settings.wg_port')) + '</label><input class="input mono" name="wg.listenPort" type="number" value="' + esc(wg.listenPort || 51820) + '"></div>' +
         '<div class="field"><label>' + esc(t('settings.mtu')) + '</label><input class="input mono" name="wg.mtu" type="number" value="' + esc(wg.mtu || 1420) + '"></div>' +
+        '<div class="field full"><label>' + esc(t('settings.endpoint_host')) + '</label><input class="input mono" name="wg.endpointHost" value="' +
+        esc(wg.endpointHost || '') + '" placeholder="' + esc(s.publicHost || 'vpn.example.com') + '"><span class="hint">' +
+        esc(t('settings.endpoint_hint')) + '</span></div>' +
         '<div class="field"><label>' + esc(t('settings.keepalive')) + '</label><input class="input mono" name="wg.keepalive" type="number" value="' + esc(wg.keepalive || 0) + '"></div>' +
         '<div class="field"><label>' + esc(t('settings.dns_preset')) + '</label><select class="select" name="wg.dnsPreset">' +
         Object.keys(presets).map(function (key) {
@@ -345,6 +348,7 @@
             listenPort: Number(form['wg.listenPort']) || 51820,
             mtu: Number(form['wg.mtu']) || 1420,
             keepalive: Number(form['wg.keepalive']),
+            endpointHost: form['wg.endpointHost'],
             dnsPreset: form['wg.dnsPreset'],
             dnsCustom: String(form['wg.dnsCustom'] || '').split(',').map(function (item) { return item.trim(); }).filter(Boolean),
             allowedIps: form['wg.allowedIps'],
