@@ -120,7 +120,11 @@ detect_prefix() {
   fi
 
   # 2) the node process that is actually serving the panel
-  local pid args dir candidate
+  #    (with more than one candidate we prefer the one whose PORTAL_DATA_DIR
+  #     matches install.json — that is the panel the operator is running)
+  local preferred_data pid args dir entry env_data
+  preferred_data="$(json_get "${CONFIG_DIR}/install.json" dataDir 2>/dev/null || true)"
+  local -a cands=()
   for pid in $(pgrep -f 'server\.js' 2>/dev/null || true); do
     [ "$(cat "/proc/${pid}/comm" 2>/dev/null)" = "node" ] || continue
     args="$(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null || true)"
@@ -128,9 +132,34 @@ detect_prefix() {
     if ! looks_like_portal "${dir:-}"; then
       dir="$(readlink -f "/proc/${pid}/cwd" 2>/dev/null || true)"
     fi
-    if looks_like_portal "${dir:-}"; then printf '%s' "$dir"; return; fi
-    dir=""
+    looks_like_portal "${dir:-}" && cands+=("${dir}|${pid}")
   done
+
+  if [ "${#cands[@]}" -eq 1 ]; then
+    printf '%s' "${cands[0]%%|*}"
+    return
+  fi
+  if [ "${#cands[@]}" -gt 1 ]; then
+    for entry in "${cands[@]}"; do
+      pid="${entry##*|}"
+      env_data="$(tr '\0' '\n' < "/proc/${pid}/environ" 2>/dev/null | sed -n 's/^PORTAL_DATA_DIR=//p' | head -n1 || true)"
+      if [ -n "$preferred_data" ] && [ -n "$env_data" ] \
+        && [ "$(readlink -f "$env_data")" = "$(readlink -f "$preferred_data")" ]; then
+        printf '%s' "${entry%%|*}"
+        return
+      fi
+    done
+    for entry in "${cands[@]}"; do
+      pid="${entry##*|}"
+      if [ -z "$preferred_data" ]; then
+        printf '%s' "${entry%%|*}"
+        return
+      fi
+    done
+    # fall back to the first candidate so the panel is still repaired
+    printf '%s' "${cands[0]%%|*}"
+    return
+  fi
 
   # 3) last resort: the conventional locations (only real installations)
   for candidate in /opt/portal /usr/local/portal /usr/lib/portal /srv/portal /var/www/portal \
@@ -288,9 +317,11 @@ if [ "$DRY_RUN" != "1" ] && [ -n "$install_json" ]; then
     try { doc = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { doc = {}; }
     doc.ref = ref;
     doc.version = version;
+    doc.prefix = process.argv[4] || doc.prefix;
+    doc.dataDir = process.argv[5] || doc.dataDir;
     doc.upgradedAt = new Date().toISOString();
     fs.writeFileSync(file, JSON.stringify(doc, null, 2));
-  ' "$install_json" "$REF" "$NEW_VERSION" 2>/dev/null || warn "could not update ${install_json}"
+  ' "$install_json" "$REF" "$NEW_VERSION" "$PREFIX" "${DATA_HINT:-}" 2>/dev/null || warn "could not update ${install_json}"
   ok "install.json → ref=${REF} version=${NEW_VERSION}"
 else
   info "[dry-run] would record ref=${REF} in ${install_json:-/etc/portal/install.json}"
