@@ -1,0 +1,13 @@
+# سیستم
+.DS_Store
+Thumbs.db
+*.log
+
+# وابستگی‌ها (در صورت استفاده)
+node_modules/
+__pycache__/
+*.pyc
+
+# خروجی‌های موقت
+.cache/
+dist/

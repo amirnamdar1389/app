@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دیپلوی با گیت در گیت و گیت‌هاب — از صفر تا صد | زیرا — آموزش برنامه‌نویسی رایگان</title>
+<meta name="description" content="آموزش دیپلوی با گیت در گیت و گیت‌هاب را از صفر شروع می‌کنیم و تا رسیدن به سطح حرفه‌ای پیش می‌رویم. در این مسیر، مفاهیم پایه را با مثال‌های واقعی و کدهای قابل اجرا یاد می‌گیرید.">
+<meta name="keywords" content="گیت و گیت‌هاب، دیپلوی با گیت، مبتدی، آموزش رایگان، آموزش گیت و گیت‌هاب رایگان، زیرا">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://zira.example.com/articles/git-094.html">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="fa_IR">
+<meta property="og:site_name" content="زیرا | آموزش برنامه‌نویسی رایگان">
+<meta property="og:title" content="دیپلوی با گیت در گیت و گیت‌هاب — از صفر تا صد">
+<meta property="og:description" content="آموزش دیپلوی با گیت در گیت و گیت‌هاب را از صفر شروع می‌کنیم و تا رسیدن به سطح حرفه‌ای پیش می‌رویم. در این مسیر، مفاهیم پایه را با مثال‌های واقعی و کدهای قابل اجرا یاد می‌گیرید.">
+<meta property="og:url" content="https://zira.example.com/articles/git-094.html">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#070b14">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%237c5cff'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>Z</text></svg>">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"دیپلوی با گیت در گیت و گیت‌هاب — از صفر تا صد","description":"آموزش دیپلوی با گیت در گیت و گیت‌هاب را از صفر شروع می‌کنیم و تا رسیدن به سطح حرفه‌ای پیش می‌رویم. در این مسیر، مفاهیم پایه را با مثال‌های واقعی و کدهای قابل اجرا یاد می‌گیرید.","inLanguage":"fa","author":{"@type":"Organization","name":"زیرا"},"publisher":{"@type":"Organization","name":"زیرا | آموزش برنامه‌نویسی رایگان"},"datePublished":"2024-11-18","dateModified":"2024-11-18"}
+</script>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="progress-bar"></div>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" href="../index.html"><span class="logo-badge">Z</span><span>زیرا<small>آموزش برنامه‌نویسی رایگان</small></span></a>
+    <nav class="main-nav" aria-label="ناوبری اصلی">
+      <a href="../index.html">خانه</a>
+      <a href="../tutorials.html">همه آموزش‌ها</a>
+      <a href="../categories.html">دسته‌بندی‌ها</a>
+      <a href="../faq.html">سوالات متداول</a>
+      <a href="../about.html">درباره ما</a>
+      <a href="../contact.html">تماس</a>
+    </nav>
+    <a class="header-cta" href="../tutorials.html">شروع یادگیری 🚀</a>
+    <button class="menu-toggle" aria-label="منو">☰</button>
+  </div>
+</header>
+
+<main class="container">
+  <nav class="breadcrumb" aria-label="مسیر صفحه">
+    <a href="../index.html">خانه</a><span class="sep">‹</span>
+    <a href="../categories.html">دسته‌بندی‌ها</a><span class="sep">‹</span>
+    <a href="../categories/git.html">گیت و گیت‌هاب</a><span class="sep">‹</span>
+    <span>دیپلوی با گیت در گیت و گیت‌هاب — از صفر تا صد</span>
+  </nav>
+
+  <div class="article-head">
+    <div class="tut-meta">
+      <span class="tag" style="--cat-color:#f05032">گیت و گیت‌هاب</span>
+      <span class="tag level">سطح: مبتدی</span>
+    </div>
+    <h1>دیپلوی با گیت در گیت و گیت‌هاب — از صفر تا صد</h1>
+    <div class="article-meta">
+      <span>📅 انتشار: ۲۰۲۴/۱۱/۱۸</span>
+      <span>⏱ زمان مطالعه: ۱۱ دقیقه</span>
+      <span>🏷 گیت و گیت‌هاب، دیپلوی با گیت، مبتدی، آموزش رایگان</span>
+    </div>
+  </div>
+
+  <div class="article-layout">
+    <article class="article-content">
+      <p>آموزش دیپلوی با گیت در گیت و گیت‌هاب را از صفر شروع می‌کنیم و تا رسیدن به سطح حرفه‌ای پیش می‌رویم. در این مسیر، مفاهیم پایه را با مثال‌های واقعی و کدهای قابل اجرا یاد می‌گیرید.</p>
+      <p>در دنیای امروز، تسلط بر دیپلوی با گیت در گیت و گیت‌هاب یکی از مهارت‌های کلیدی هر برنامه‌نویس است. در این آموزش رایگان از زیرا، بدون هیچ پیش‌زمینهٔ پیچیده‌ای، قدم‌به‌قدم جلو می‌رویم تا در پایان، با اعتمادبه‌نفس بتوانید از این مهارت در پروژه‌های واقعی استفاده کنید.</p>
+
+      <h2 id="learn">🎯 در این آموزش چه می‌آموزید؟</h2>
+      <ul>
+        <li>مفاهیم پایه و اصلی دیپلوی با گیت در گیت و گیت‌هاب را به‌صورت عمیق یاد بگیرید</li>
+        <li>با مثال‌های واقعی و کدهای قابل اجرا تمرین کنید</li>
+        <li>اشتباهات رایج مبتدیان در دیپلوی با گیت را بشناسید و از آن‌ها دوری کنید</li>
+        <li>بهترین روش‌ها (Best Practices) در گیت و گیت‌هاب را بیاموزید</li>
+        <li>یک پروژهٔ عملی بسازید و آن را در رزومه‌تان بگذارید</li>
+      </ul>
+
+      <h2 id="example">💻 مثال عملی</h2>
+      <p>بیایید با یک مثال ساده و کاربردی شروع کنیم. کد زیر، نمونه‌ای از دیپلوی با گیت در گیت و گیت‌هاب است؛ آن را اجرا کنید و خروجی را ببینید:</p>
+      <div class="code-block">
+        <div class="code-head"><span>bash</span><button class="copy-btn">کپی کد</button></div>
+        <pre><code><span class="tok-c"># مثال: دیپلوی با گیت با گیت</span>
+git init
+git add .
+git commit -m &quot;شروع پروژه زیرا&quot;
+
+<span class="tok-c"># ساخت برنچ جدید</span>
+git checkout -b feature/دیپلوی با گیت
+
+<span class="tok-c"># ارسال به گیت‌هاب</span>
+git remote add origin https://github.com/you/repo.git
+git push -u origin main</code></pre>
+      </div>
+
+      <h2 id="steps">🪜 قدم‌به‌قدم تا تسلط</h2>
+      <ol>
+        <li>محیط کار را آماده کنید و ابزارهای لازم را نصب کنید</li>
+        <li>مفاهیم پایهٔ دیپلوی با گیت را با مثال‌های ساده یاد بگیرید</li>
+        <li>کد نمونهٔ این آموزش را اجرا و تغییر دهید</li>
+        <li>تمرین‌های عملی را انجام دهید و خروجی را بررسی کنید</li>
+        <li>پروژهٔ نهایی را بسازید و آن را با دیگران به اشتراک بگذارید</li>
+      </ol>
+
+      <div class="callout">💡 <strong>نکتهٔ مهم:</strong> یادگیری دیپلوی با گیت در گیت و گیت‌هاب یک شبه اتفاق نمی‌افتد؛ اما با تمرین روزانه و ساختن پروژه، خیلی زود به نتیجه می‌رسید. هر خط کد را خودتان بنویسید و آزمایش کنید.</div>
+
+      <h2 id="tips">⭐ نکته‌های حرفه‌ای</h2>
+      <ul>
+        <li>هر روز کمی تمرین کنید؛ تداوم مهم‌تر از مدت طولانی است.</li>
+        <li>کدهای این آموزش را خودتان بنویسید و تغییر دهید، فقط کپی نکنید.</li>
+        <li>اگر جایی گیر کردید، اول خطا را بخوانید و در مستندات جستجو کنید.</li>
+      </ul>
+
+      <h2 id="faq">❓ سوالات متداول</h2>
+      <details class="faq-item"><summary>برای یادگیری دیپلوی با گیت در گیت و گیت‌هاب چه پیش‌نیازی لازم است؟</summary><div class="faq-body">برای شروع این آموزش فقط به یک کامپیوتر و علاقه به یادگیری نیاز دارید. اگر با مفاهیم پایهٔ گیت و گیت‌هاب آشنا باشید، یادگیری سریع‌تر می‌شود؛ اما آموزش طوری طراحی شده که مبتدیان هم بتوانند از آن استفاده کنند.</div></details>
+      <details class="faq-item"><summary>آیا این آموزش رایگان است؟</summary><div class="faq-body">بله، همهٔ آموزش‌های زیرا از جمله این آموزش کاملاً رایگان است و برای همیشه رایگان می‌ماند.</div></details>
+      <details class="faq-item"><summary>بعد از این آموزش چه کار کنم؟</summary><div class="faq-body">پیشنهاد می‌کنیم آموزش‌های بعدی همین مسیر را در زیرا دنبال کنید و در کنار آن، یک پروژهٔ شخصی بسازید. ساختن پروژه، بهترین راه تثبیت یادگیری است.</div></details>
+
+      <h2 id="conclusion">✅ جمع‌بندی</h2>
+      <p>در این آموزش، دیپلوی با گیت در گیت و گیت‌هاب را به‌صورت کامل یاد گرفتید؛ از مفاهیم پایه تا اجرای کد و ساخت پروژه. حالا نوبت شماست که تمرین کنید و پروژهٔ خودتان را بسازید. آموزش‌های بعدی این مسیر را در زیرا دنبال کنید و به جمع برنامه‌نویسان بپیوندید. موفق باشید! 🚀</p>
+
+      <div class="share-box">
+        <button id="share-btn">🔗 اشتراک‌گذاری این آموزش</button>
+        <a href="../categories/git.html">مشاهده همه آموزش‌های گیت و گیت‌هاب ←</a>
+      </div>
+    </article>
+
+    <aside class="toc">
+      <h4>📑 فهرست این آموزش</h4>
+      <a href="#learn">در این آموزش چه می‌آموزید؟</a>
+      <a href="#example">مثال عملی</a>
+      <a href="#steps">قدم‌به‌قدم تا تسلط</a>
+      <a href="#tips">نکته‌های حرفه‌ای</a>
+      <a href="#faq">سوالات متداول</a>
+      <a href="#conclusion">جمع‌بندی</a>
+    </aside>
+  </div>
+
+  <div class="prev-next">
+<a class="pn-card" href="git-093.html"><small>→ آموزش قبلی</small><b>آموزش دیپلوی با گیت در گیت و گیت‌هاب — راهنمای کامل</b></a><a class="pn-card next" href="git-095.html"><small>آموزش بعدی ←</small><b>پروژه عملی: ساخت دیپلوی با گیت با گیت و گیت‌هاب</b></a>
+  </div>
+
+  <h2 style="font-size:1.4rem;font-weight:900;margin:30px 0 18px">آموزش‌های مرتبط</h2>
+  <div class="related-grid">
+<article class="tut-card" style="--cat-color:#f05032"><a class="tut-thumb" href="git-001.html">🌿</a><div class="tut-body"><div class="tut-meta"><span class="tag">گیت و گیت‌هاب</span><span class="tag level">مبتدی</span></div><h3><a href="git-001.html">آموزش نصب گیت در گیت و گیت‌هاب — راهنمای کامل</a></h3><p>در این آموزش رایگان از زیرا، نصب گیت در گیت و گیت‌هاب را به‌صورت کامل و قدم‌به‌قدم یاد می‌گیرید. اگر تازه شروع کرده‌اید یا می‌خواهید دانش‌تان را عمیق‌تر کنید، این آموزش برای شماست.</p><div class="tut-foot"><span>⏱ 9 دقیقه</span><span class="read">شروع آموزش ←</span></div></div></article><article class="tut-card" style="--cat-color:#f05032"><a class="tut-thumb" href="git-002.html">🌿</a><div class="tut-body"><div class="tut-meta"><span class="tag">گیت و گیت‌هاب</span><span class="tag level">متوسط</span></div><h3><a href="git-002.html">نصب گیت در گیت و گیت‌هاب — از صفر تا صد</a></h3><p>آموزش نصب گیت در گیت و گیت‌هاب را از صفر شروع می‌کنیم و تا رسیدن به سطح حرفه‌ای پیش می‌رویم. در این مسیر، مفاهیم پایه را با مثال‌های واقعی و کدهای قابل اجرا یاد می‌گیرید.</p><div class="tut-foot"><span>⏱ 5 دقیقه</span><span class="read">شروع آموزش ←</span></div></div></article><article class="tut-card" style="--cat-color:#f05032"><a class="tut-thumb" href="git-003.html">🌿</a><div class="tut-body"><div class="tut-meta"><span class="tag">گیت و گیت‌هاب</span><span class="tag level">پیشرفته</span></div><h3><a href="git-003.html">پروژه عملی: ساخت نصب گیت با گیت و گیت‌هاب</a></h3><p>بهترین راه یادگیری نصب گیت در گیت و گیت‌هاب، ساختن است! در این آموزش پروژه‌محور، قدم‌به‌قدم یک پروژهٔ واقعی می‌سازیم و در مسیر، همهٔ مفاهیم لازم را یاد می‌گیرید.</p><div class="tut-foot"><span>⏱ 12 دقیقه</span><span class="read">شروع آموزش ←</span></div></div></article>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-about">
+        <a class="logo" href="../index.html"><span class="logo-badge">Z</span><span>زیرا<small>آموزش برنامه‌نویسی رایگان</small></span></a>
+        <p>مرجع آموزش رایگان برنامه‌نویسی با بیش از ۱۰۰۰ آموزش و مقالهٔ پروژه‌محور.</p>
+      </div>
+      <div>
+        <h4>دسترسی سریع</h4>
+        <a href="../tutorials.html">همه آموزش‌ها</a>
+        <a href="../categories.html">دسته‌بندی‌ها</a>
+        <a href="../faq.html">سوالات متداول</a>
+        <a href="../about.html">درباره ما</a>
+        <a href="../contact.html">تماس با ما</a>
+      </div>
+      <div>
+        <h4>مسیرهای محبوب</h4>
+        <a href="../categories/python.html">آموزش پایتون</a>
+        <a href="../categories/javascript.html">آموزش جاوااسکریپت</a>
+        <a href="../categories/react.html">آموزش ری‌اکت</a>
+        <a href="../categories/ai.html">آموزش هوش مصنوعی</a>
+        <a href="../categories/flutter.html">آموزش فلاتر</a>
+      </div>
+      <div>
+        <h4>منابع</h4>
+        <a href="../sitemap.xml">نقشه سایت</a>
+        <a href="../robots.txt">robots.txt</a>
+        <a href="../faq.html">راهنمای شروع</a>
+        <a href="../contact.html">پیشنهاد آموزش جدید</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© ۱۴۰۴ زیرا — آموزش برنامه‌نویسی رایگان.</span>
+      <span>ساخته‌شده با ❤️ برای برنامه‌نویسان فارسی‌زبان</span>
+    </div>
+  </div>
+</footer>
+
+<button id="to-top" aria-label="بازگشت به بالا">↑</button>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/app.js"></script>
+</body>
+</html>
