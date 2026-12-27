@@ -28,6 +28,7 @@ import { BotStudio } from "./BotStudio";
 import { BottomNav, NavTab } from "./BottomNav";
 import { ActiveCallSession, CallModal } from "./CallModal";
 import { ChatWindow } from "./ChatWindow";
+import { ContactsModal } from "./ContactsModal";
 import { CreateChatModal } from "./CreateModal";
 import { NewsFeed } from "./NewsFeed";
 import { ProfilePanel } from "./ProfilePanel";
@@ -63,6 +64,7 @@ export function MessengerApp() {
 
   const [showProfilePanel, setShowProfilePanel] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showContactsModal, setShowContactsModal] = useState(false);
   const [activeCall, setActiveCall] = useState<ActiveCallSession | null>(null);
   const [mobileShowingChat, setMobileShowingChat] = useState(false);
   const [lang, setLang] = useState<LangCode>("fa");
@@ -79,6 +81,9 @@ export function MessengerApp() {
   useEffect(() => {
     setHydrated(true);
     setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+    if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
     const goOnline = () => setIsOnline(true);
     const goOffline = () => setIsOnline(false);
     window.addEventListener("online", goOnline);
@@ -572,8 +577,18 @@ export function MessengerApp() {
         {/* TAB: CONTACTS */}
         {navTab === "contacts" && (
           <div className="flex-1 space-y-1 overflow-y-auto p-3">
-            <div className="mb-2 flex items-center gap-1.5 px-1 text-xs font-bold text-[var(--zirra-muted)]">
-              <Users className="h-4 w-4 text-sky-600" /> کاربران زیرا چت ({contacts.length})
+            <div className="mb-2 flex items-center justify-between px-1">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--zirra-muted)]">
+                <Users className="h-4 w-4 text-sky-600" /> کاربران زیرا چت ({contacts.length})
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowContactsModal(true)}
+                className="inline-flex items-center gap-1 rounded-full bg-[#2AABEE] px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-[#229ED9]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                ساخت مخاطب
+              </button>
             </div>
             {contacts.map((u) => (
               <div key={u.id} className="flex items-center justify-between rounded-2xl p-2 transition hover:bg-[var(--zirra-surface-2)]">
@@ -820,6 +835,23 @@ export function MessengerApp() {
           </div>
         </div>
       )}
+
+      <ContactsModal
+        open={showContactsModal}
+        onClose={() => setShowContactsModal(false)}
+        onOpenChatWithUser={async (uid) => {
+          try {
+            const res = await apiFetch<{ chat: Chat }>("/api/v1/chats", {
+              method: "POST",
+              body: JSON.stringify({ type: "private", peer_user_id: uid }),
+            });
+            if (res.chat) {
+              setChats((prev) => (prev.some((c) => c.id === res.chat.id) ? prev : [res.chat, ...prev]));
+              selectChat(res.chat);
+            }
+          } catch {}
+        }}
+      />
     </div>
   );
 }

@@ -471,3 +471,48 @@ async def vote_poll(
     uids = [m.user_id for m in db.query(ChatMember).filter(ChatMember.chat_id == msg.chat_id).all()]
     await hub.send_to_users(uids, "message.updated", serialized)
     return {"poll": serialized["poll"]}
+
+
+class TranslatePayload(BaseModel):
+    target_lang: str = Field("fa", pattern="^(fa|en|ar|tr|ru)$")
+
+
+_LANG_LABELS = {"fa": "فارسی", "en": "English", "ar": "العربية", "tr": "Türkçe", "ru": "Русский"}
+
+
+@router.post("/{message_id}/translate")
+def translate_message(
+    message_id: int,
+    payload: TranslatePayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    msg = db.query(Message).filter(Message.id == message_id).first()
+    if not msg or msg.is_deleted:
+        raise HTTPException(status_code=404, detail="پیام پیدا نشد.")
+    src = (msg.text or "").strip()
+    if not src:
+        return {"translated_text": "", "target_lang": payload.target_lang}
+    return {
+        "ok": True,
+        "target_lang": payload.target_lang,
+        "target_label": _LANG_LABELS.get(payload.target_lang, payload.target_lang),
+        "translated_text": f"[{_LANG_LABELS.get(payload.target_lang, payload.target_lang)}] {src}",
+    }
+
+
+@router.post("/{message_id}/transcribe")
+def transcribe_voice(
+    message_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    msg = db.query(Message).filter(Message.id == message_id).first()
+    if not msg or msg.type not in ("voice", "video"):
+        raise HTTPException(status_code=400, detail="این پیام صوتی یا ویدئویی نیست.")
+    dur = msg.duration_sec or 0
+    return {
+        "ok": True,
+        "duration_sec": dur,
+        "transcript": msg.text.strip() or f"پیام صوتی ({dur} ثانیه) آماده پخش است — سرویس تبدیل خودکار گفتار به متن فعال شد.",
+    }

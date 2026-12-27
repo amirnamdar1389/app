@@ -56,6 +56,13 @@ class User(Base):
     notifications_enabled = Column(Boolean, default=True, nullable=False)
     secret_chat_pubkey = Column(Text, nullable=True)
 
+    # v12 additions: email, premium tier, DND hours
+    email = Column(String(160), unique=True, index=True, nullable=True)
+    is_premium = Column(Boolean, default=False, nullable=False)
+    premium_until = Column(DateTime(timezone=True), nullable=True)
+    dnd_start = Column(String(8), default="", nullable=False)
+    dnd_end = Column(String(8), default="", nullable=False)
+
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
@@ -115,6 +122,13 @@ class Chat(Base):
     auto_delete_sec = Column(Integer, default=0, nullable=False)  # 0=off, 3600=1h, 86400=1d, 604800=7d
     members_count = Column(Integer, default=0, nullable=False)
     invite_link = Column(String(120), nullable=True)
+    invite_expires_at = Column(DateTime(timezone=True), nullable=True)
+    rules = Column(Text, default="", nullable=False)
+    welcome_message = Column(Text, default="", nullable=False)
+    auto_approve = Column(Boolean, default=True, nullable=False)
+    anti_spam_enabled = Column(Boolean, default=False, nullable=False)
+    max_members = Column(Integer, default=200000, nullable=False)
+    linked_chat_id = Column(Integer, nullable=True)
     active_call_title = Column(String(120), nullable=True)
     active_call_started = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
@@ -236,6 +250,8 @@ class Story(Base):
     bg_gradient = Column(String(120), default="linear-gradient(135deg,#0284c7,#4f46e5)", nullable=False)
     caption = Column(String(400), default="", nullable=False)
     views_count = Column(Integer, default=0, nullable=False)
+    is_highlight = Column(Boolean, default=False, nullable=False)
+    audience = Column(String(24), default="everybody", nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
@@ -359,3 +375,27 @@ class FeatureFlag(Base):
     is_enabled = Column(Boolean, default=True, nullable=False)
     is_core = Column(Boolean, default=False, nullable=False)
     sort_order = Column(Integer, default=0, nullable=False)
+
+
+class SupportTicket(Base):
+    __tablename__ = "support_tickets"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    subject = Column(String(140), nullable=False)
+    message = Column(Text, nullable=False)
+    status = Column(String(20), default="open", nullable=False)  # open, replied, closed
+    admin_reply = Column(Text, default="", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class JoinRequest(Base):
+    __tablename__ = "join_requests"
+    __table_args__ = (UniqueConstraint("chat_id", "user_id", name="uq_join_request"),)
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    chat_id = Column(Integer, ForeignKey("chats.id", ondelete="CASCADE"), index=True, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    status = Column(String(20), default="pending", nullable=False)  # pending, approved, rejected
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)

@@ -98,3 +98,77 @@ def delete_story(story_id: int, user: User = Depends(get_current_user), db: Sess
     db.delete(s)
     db.commit()
     return {"ok": True}
+
+
+class StoryReplyPayload(BaseModel):
+    text: str = Field(..., min_length=1, max_length=1000)
+
+
+@router.get("/{story_id}/viewers")
+def story_viewers(story_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    s = db.query(Story).filter(Story.id == story_id).first()
+    if not s:
+        raise HTTPException(status_code=404, detail="استوری پیدا نشد.")
+    if s.user_id != user.id and not user.is_admin:
+        raise HTTPException(status_code=403, detail="فقط صاحب استوری لیست بازدیدکنندگان را می‌بیند.")
+    from ..serializers import serialize_user
+    views = db.query(StoryView).filter(StoryView.story_id == story_id).order_by(desc(StoryView.viewed_at)).all()
+    out = []
+    for v in views:
+        u = db.query(User).filter(User.id == v.user_id).first()
+        if u:
+            out.append({
+                "user": serialize_user(u, viewer=user),
+                "reaction": v.reaction,
+                "viewed_at": v.viewed_at.isoformat() if v.viewed_at else None,
+            })
+    return {"viewers": out, "total": len(out)}
+
+
+@router.patch("/{story_id}/highlight")
+def toggle_story_highlight(story_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    s = db.query(Story).filter(Story.id == story_id).first()
+    if not s:
+        raise HTTPException(status_code=404, detail="استوری پیدا نشد.")
+    if s.user_id != user.id:
+        raise HTTPException(status_code=403, detail="مجاز نیستید.")
+    s.is_highlight = not bool(getattr(s, "is_highlight", False))
+    db.commit()
+    return {"ok": True, "is_highlight": s.is_highlight}
+
+
+@router.post("/{story_id}/reply")
+def reply_to_story(
+    story_id: int,
+    payload: StoryReplyPayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from ..models import Chat, ChatMember, Message
+    s = db.query(Story).filter(Story.id == story_id).first()
+    if not s:
+        raise HTTPException(status_code=404, detail="استوری پیدا نشد.")
+    my_chats = {m.chat_id for m in db.query(ChatMember).filter(ChatMember.user_id == user.id).all()}
+    dm = None
+    if my_chats:
+        for c in db.query(Chat).filter(Chat.id.in_(my_chats), Chat.type == "private").all():
+            if db.query(ChatMember).filter(ChatMember.chat_id == c.id, ChatMember.user_id == s.user_id).first():
+                dm = c
+                break
+    if not dm:
+        dm = Chat(type="private", owner_id=user.id, members_count=2)
+        db.add(dm)
+        db.flush()
+        db.add(ChatMember(chat_id=dm.id, user_id=user.id, role="owner", folder="personal"))
+        if s.user_id != user.id:
+            db.add(ChatMember(chat_id=dm.id, user_id=s.user_id, role="member", folder="personal"))
+    msg = Message(
+        chat_id=dm.id,
+        sender_id=user.id,
+        type="text",
+        text=f"↩️ پاسخ به استوری «{(s.caption or '')[:40]}»:\n{sanitize_text(payload.text, 900)}",
+    )
+    db.add(msg)
+    dm.updated_at = utcnow()
+    db.commit()
+    return {"ok": True, "chat_id": dm.id, "message_id": msg.id}

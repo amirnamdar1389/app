@@ -18,6 +18,7 @@ from ..models import (
     Message,
     Report,
     Story,
+    SupportTicket,
     SystemSetting,
     User,
     utcnow,
@@ -493,3 +494,127 @@ async def admin_broadcast(
     await hub.broadcast("system.announcement", {"text": sanitize_text(payload.text, 2000)})
     log_audit(db, admin.id, "admin_broadcast", "", get_client_ip(request))
     return {"ok": True}
+
+
+class TicketCreatePayload(BaseModel):
+    subject: str = Field(..., min_length=2, max_length=140)
+    message: str = Field(..., min_length=3, max_length=2000)
+
+
+class TicketReplyPayload(BaseModel):
+    admin_reply: str = Field("", max_length=2000)
+    status: str = Field("replied", pattern="^(open|replied|closed)$")
+
+
+@router.post("/api/v1/support/tickets")
+def create_support_ticket(
+    payload: TicketCreatePayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    t = SupportTicket(
+        user_id=user.id,
+        subject=sanitize_text(payload.subject, 140),
+        message=sanitize_text(payload.message, 2000),
+        status="open",
+    )
+    db.add(t)
+    db.commit()
+    db.refresh(t)
+    return {"ok": True, "id": t.id}
+
+
+@router.get("/api/v1/support/tickets")
+def my_support_tickets(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.query(SupportTicket).filter(SupportTicket.user_id == user.id).order_by(desc(SupportTicket.id)).limit(50).all()
+    return {
+        "tickets": [
+            {
+                "id": t.id,
+                "subject": t.subject,
+                "message": t.message,
+                "status": t.status,
+                "admin_reply": t.admin_reply,
+                "created_at": t.created_at.isoformat() if t.created_at else None,
+            }
+            for t in rows
+        ]
+    }
+
+
+@router.get("/api/v1/admin/tickets")
+def admin_list_tickets(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    rows = db.query(SupportTicket).order_by(desc(SupportTicket.id)).limit(100).all()
+    return {
+        "tickets": [
+            {
+                "id": t.id,
+                "user_id": t.user_id,
+                "subject": t.subject,
+                "message": t.message,
+                "status": t.status,
+                "admin_reply": t.admin_reply,
+                "created_at": t.created_at.isoformat() if t.created_at else None,
+            }
+            for t in rows
+        ]
+    }
+
+
+@router.patch("/api/v1/admin/tickets/{ticket_id}")
+def admin_reply_ticket(
+    ticket_id: int,
+    payload: TicketReplyPayload,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    t = db.query(SupportTicket).filter(SupportTicket.id == ticket_id).first()
+    if not t:
+        raise HTTPException(status_code=404, detail="تیکت پیدا نشد.")
+    t.admin_reply = sanitize_text(payload.admin_reply, 2000)
+    t.status = payload.status
+    t.updated_at = utcnow()
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/api/v1/admin/plans")
+def admin_list_plans(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    premium_count = db.query(User).filter(User.is_premium.is_(True)).count()
+    total_users = db.query(User).count()
+    return {
+        "plans": [
+            {"id": "free", "title": "رایگان", "max_upload_mb": 50, "max_folders": 10, "max_bots": 5, "users": max(0, total_users - premium_count)},
+            {"id": "premium", "title": "پریمیوم", "max_upload_mb": 500, "max_folders": 50, "max_bots": 50, "users": premium_count},
+        ]
+    }
+
+
+@router.post("/api/v1/admin/users/{user_id}/premium")
+def admin_toggle_premium(user_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    u = db.query(User).filter(User.id == user_id).first()
+    if not u:
+        raise HTTPException(status_code=404, detail="کاربر پیدا نشد.")
+    u.is_premium = not bool(getattr(u, "is_premium", False))
+    db.commit()
+    return {"ok": True, "is_premium": u.is_premium}
+
+
+@router.get("/api/v1/admin/backup")
+def admin_export_backup(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Safe JSON snapshot excluding all secrets and password hashes."""
+    return {
+        "exported_at": utcnow().isoformat(),
+        "version": "12",
+        "counts": {
+            "users": db.query(User).count(),
+            "chats": db.query(Chat).count(),
+            "messages": db.query(Message).count(),
+            "bots": db.query(Bot).count(),
+            "features": db.query(FeatureFlag).count(),
+            "reports": db.query(Report).count(),
+            "tickets": db.query(SupportTicket).count(),
+        },
+        "features": [{"key": f.key, "category": f.category, "is_enabled": f.is_enabled} for f in db.query(FeatureFlag).all()],
+        "public_settings": {s.key: s.value for s in db.query(SystemSetting).filter(SystemSetting.is_secret.is_(False)).all()},
+    }

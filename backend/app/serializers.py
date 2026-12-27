@@ -61,6 +61,10 @@ def serialize_user(
         "accent_color": u.accent_color if is_self else None,
         "notifications_enabled": u.notifications_enabled if is_self else None,
         "auto_download_media": u.auto_download_media if is_self else None,
+        "email": getattr(u, "email", None) if (is_self or is_admin_viewer) else None,
+        "is_premium": bool(getattr(u, "is_premium", False)),
+        "dnd_start": getattr(u, "dnd_start", "") if is_self else None,
+        "dnd_end": getattr(u, "dnd_end", "") if is_self else None,
         "created_at": u.created_at.isoformat() if u.created_at else None,
     }
 

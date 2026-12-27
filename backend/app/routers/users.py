@@ -22,6 +22,9 @@ class UpdateProfilePayload(BaseModel):
     last_name: Optional[str] = None
     username: Optional[str] = None
     bio: Optional[str] = None
+    email: Optional[str] = None
+    dnd_start: Optional[str] = None
+    dnd_end: Optional[str] = None
     language: Optional[str] = None
     theme: Optional[str] = None
     accent_color: Optional[str] = None
@@ -35,7 +38,9 @@ class UpdateProfilePayload(BaseModel):
 
 
 class ContactAddPayload(BaseModel):
-    user_id: int
+    user_id: Optional[int] = None
+    phone: Optional[str] = None
+    username: Optional[str] = None
     alias: Optional[str] = None
 
 
@@ -86,9 +91,24 @@ def list_contacts(user: User = Depends(get_current_user), db: Session = Depends(
 
 @router.post("/contacts")
 def add_contact(payload: ContactAddPayload, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    target = db.query(User).filter(User.id == payload.user_id).first()
+    target = None
+    if payload.user_id:
+        target = db.query(User).filter(User.id == payload.user_id).first()
+    elif payload.username:
+        uname = payload.username.strip().lstrip("@").lower()
+        target = db.query(User).filter(User.username.ilike(uname)).first()
+    elif payload.phone:
+        digits = re.sub(r"\D", "", payload.phone)
+        if digits.startswith("09"):
+            digits = "98" + digits[1:]
+        elif digits.startswith("9") and len(digits) == 10:
+            digits = "98" + digits
+        norm = f"+{digits}" if digits else payload.phone.strip()
+        target = db.query(User).filter(or_(User.phone == norm, User.phone == payload.phone.strip())).first()
     if not target:
-        raise HTTPException(status_code=404, detail="کاربر پیدا نشد.")
+        raise HTTPException(status_code=404, detail="کاربر با این مشخصات پیدا نشد.")
+    if target.id == user.id:
+        raise HTTPException(status_code=400, detail="نمی‌توانید خودتان را به مخاطبین اضافه کنید.")
     existing = (
         db.query(Contact)
         .filter(Contact.owner_id == user.id, Contact.contact_user_id == target.id)
@@ -99,7 +119,33 @@ def add_contact(payload: ContactAddPayload, user: User = Depends(get_current_use
     else:
         db.add(Contact(owner_id=user.id, contact_user_id=target.id, alias=sanitize_text(payload.alias or "", 80) or None))
     db.commit()
+    data = serialize_user(target, viewer=user)
+    data["alias"] = sanitize_text(payload.alias or "", 80) or (existing.alias if existing else None)
+    data["is_blocked"] = bool(existing and existing.is_blocked)
+    return {"ok": True, "contact": data}
+
+
+@router.delete("/contacts/{target_id}")
+def remove_contact(target_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    c = db.query(Contact).filter(Contact.owner_id == user.id, Contact.contact_user_id == target_id).first()
+    if c:
+        db.delete(c)
+        db.commit()
     return {"ok": True}
+
+
+@router.get("/suggestions")
+def suggested_contacts(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    existing_ids = {r.contact_user_id for r in db.query(Contact.contact_user_id).filter(Contact.owner_id == user.id).all()}
+    existing_ids.add(user.id)
+    rows = (
+        db.query(User)
+        .filter(User.is_banned.is_(False), User.is_bot.is_(False), ~User.id.in_(existing_ids))
+        .order_by(User.is_verified.desc(), User.is_online.desc())
+        .limit(12)
+        .all()
+    )
+    return {"users": [serialize_user(r, viewer=user) for r in rows]}
 
 
 @router.post("/contacts/{target_id}/block")
@@ -159,6 +205,21 @@ def update_my_profile(payload: UpdateProfilePayload, user: User = Depends(get_cu
         user.notifications_enabled = payload.notifications_enabled
     if payload.auto_download_media is not None:
         user.auto_download_media = payload.auto_download_media
+    if payload.dnd_start is not None:
+        user.dnd_start = sanitize_text(payload.dnd_start, 8)
+    if payload.dnd_end is not None:
+        user.dnd_end = sanitize_text(payload.dnd_end, 8)
+    if payload.email is not None:
+        em = payload.email.strip().lower()
+        if em:
+            if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", em):
+                raise HTTPException(status_code=400, detail="فرمت ایمیل معتبر نیست.")
+            taken = db.query(User).filter(User.email == em, User.id != user.id).first()
+            if taken:
+                raise HTTPException(status_code=409, detail="این ایمیل قبلاً ثبت شده است.")
+            user.email = em
+        else:
+            user.email = None
 
     db.commit()
     db.refresh(user)

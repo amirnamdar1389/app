@@ -7,8 +7,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import desc, or_
 from sqlalchemy.orm import Session
 
+from datetime import timedelta
 from ..database import get_db
-from ..models import Chat, ChatFolder, ChatMember, Message, User, utcnow
+from ..models import Chat, ChatFolder, ChatMember, JoinRequest, Message, User, utcnow
 from ..security import get_current_user, sanitize_text
 from ..serializers import serialize_chat, serialize_message, serialize_user
 
@@ -470,3 +471,226 @@ def toggle_voice_banner(
         chat.active_call_started = utcnow()
     db.commit()
     return {"ok": True, "active_call": chat.active_call_title}
+
+
+class ChatSettingsPayload(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    rules: Optional[str] = None
+    welcome_message: Optional[str] = None
+    slow_mode_sec: Optional[int] = None
+    max_members: Optional[int] = None
+    auto_approve: Optional[bool] = None
+    anti_spam_enabled: Optional[bool] = None
+    linked_chat_id: Optional[int] = None
+
+
+class InvitePayload(BaseModel):
+    expires_hours: Optional[int] = None
+
+
+class MemberRolePayload(BaseModel):
+    role: str = Field(..., pattern="^(admin|member|restricted|kick)$")
+
+
+class JoinDecisionPayload(BaseModel):
+    action: str = Field(..., pattern="^(approve|reject)$")
+
+
+def _require_chat_admin(db: Session, chat_id: int, user: User) -> Chat:
+    chat = db.query(Chat).filter(Chat.id == chat_id).first()
+    if not chat:
+        raise HTTPException(status_code=404, detail="چت پیدا نشد.")
+    if user.is_admin or chat.owner_id == user.id:
+        return chat
+    mem = db.query(ChatMember).filter(ChatMember.chat_id == chat_id, ChatMember.user_id == user.id).first()
+    if not mem or mem.role not in ("owner", "admin"):
+        raise HTTPException(status_code=403, detail="فقط مدیران دسترسی دارند.")
+    return chat
+
+
+@router.patch("/{chat_id}/settings")
+def update_chat_settings(
+    chat_id: int,
+    payload: ChatSettingsPayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    chat = _require_chat_admin(db, chat_id, user)
+    if payload.title is not None:
+        t = sanitize_text(payload.title, 100)
+        if t:
+            chat.title = t
+    if payload.description is not None:
+        chat.description = sanitize_text(payload.description, 450)
+    if payload.rules is not None:
+        chat.rules = sanitize_text(payload.rules, 2000)
+    if payload.welcome_message is not None:
+        chat.welcome_message = sanitize_text(payload.welcome_message, 500)
+    if payload.slow_mode_sec is not None:
+        chat.slow_mode_sec = max(0, min(3600, int(payload.slow_mode_sec)))
+    if payload.max_members is not None:
+        chat.max_members = max(2, min(500000, int(payload.max_members)))
+    if payload.auto_approve is not None:
+        chat.auto_approve = payload.auto_approve
+    if payload.anti_spam_enabled is not None:
+        chat.anti_spam_enabled = payload.anti_spam_enabled
+    if payload.linked_chat_id is not None:
+        chat.linked_chat_id = payload.linked_chat_id or None
+    db.commit()
+    return {"ok": True, "chat": serialize_chat(db, chat, user)}
+
+
+@router.post("/{chat_id}/invite")
+def generate_chat_invite(
+    chat_id: int,
+    payload: InvitePayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    chat = _require_chat_admin(db, chat_id, user)
+    code = f"z-{secrets.token_urlsafe(8)}"
+    chat.invite_link = code
+    chat.invite_expires_at = (
+        utcnow() + timedelta(hours=max(1, min(720, payload.expires_hours)))
+        if payload.expires_hours
+        else None
+    )
+    db.commit()
+    return {
+        "ok": True,
+        "invite_code": code,
+        "expires_at": chat.invite_expires_at.isoformat() if chat.invite_expires_at else None,
+    }
+
+
+@router.post("/join-by-code/{code}")
+def join_by_invite_code(code: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    chat = db.query(Chat).filter(Chat.invite_link == code.strip()).first()
+    if not chat:
+        raise HTTPException(status_code=404, detail="لینک دعوت نامعتبر است.")
+    if chat.invite_expires_at:
+        exp = chat.invite_expires_at
+        if exp.tzinfo is None:
+            from datetime import timezone as _tz
+            exp = exp.replace(tzinfo=_tz.utc)
+        if utcnow() > exp:
+            raise HTTPException(status_code=410, detail="لینک دعوت منقضی شده است.")
+    existing = db.query(ChatMember).filter(ChatMember.chat_id == chat.id, ChatMember.user_id == user.id).first()
+    if existing:
+        return {"ok": True, "status": "already_member", "chat_id": chat.id}
+    if chat.members_count >= (chat.max_members or 200000):
+        raise HTTPException(status_code=400, detail="ظرفیت اعضا تکمیل است.")
+    if not chat.auto_approve:
+        req = db.query(JoinRequest).filter(JoinRequest.chat_id == chat.id, JoinRequest.user_id == user.id).first()
+        if not req:
+            db.add(JoinRequest(chat_id=chat.id, user_id=user.id, status="pending"))
+            db.commit()
+        return {"ok": True, "status": "pending_approval", "chat_id": chat.id}
+    db.add(ChatMember(chat_id=chat.id, user_id=user.id, role="member", folder="channels" if chat.type == "channel" else "groups"))
+    chat.members_count = (chat.members_count or 0) + 1
+    if chat.welcome_message:
+        db.add(Message(chat_id=chat.id, sender_id=chat.owner_id, type="system", text=chat.welcome_message))
+    db.commit()
+    return {"ok": True, "status": "joined", "chat_id": chat.id}
+
+
+@router.get("/{chat_id}/members")
+def list_chat_members(chat_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    chat = db.query(Chat).filter(Chat.id == chat_id).first()
+    if not chat:
+        raise HTTPException(status_code=404, detail="چت پیدا نشد.")
+    mems = db.query(ChatMember).filter(ChatMember.chat_id == chat_id).order_by(ChatMember.role.asc()).limit(200).all()
+    out = []
+    for m in mems:
+        u = db.query(User).filter(User.id == m.user_id).first()
+        if u:
+            d = serialize_user(u, viewer=user)
+            d["member_role"] = m.role
+            out.append(d)
+    return {"members": out}
+
+
+@router.post("/{chat_id}/members/{target_id}/role")
+def set_chat_member_role(
+    chat_id: int,
+    target_id: int,
+    payload: MemberRolePayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    chat = _require_chat_admin(db, chat_id, user)
+    if target_id == chat.owner_id:
+        raise HTTPException(status_code=400, detail="نقش سازنده قابل تغییر نیست.")
+    mem = db.query(ChatMember).filter(ChatMember.chat_id == chat_id, ChatMember.user_id == target_id).first()
+    if not mem:
+        raise HTTPException(status_code=404, detail="عضو پیدا نشد.")
+    if payload.role == "kick":
+        db.delete(mem)
+        chat.members_count = max(0, (chat.members_count or 1) - 1)
+    else:
+        mem.role = payload.role
+    db.commit()
+    return {"ok": True, "role": payload.role}
+
+
+@router.get("/{chat_id}/join-requests")
+def list_join_requests(chat_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _require_chat_admin(db, chat_id, user)
+    rows = db.query(JoinRequest).filter(JoinRequest.chat_id == chat_id, JoinRequest.status == "pending").all()
+    out = []
+    for r in rows:
+        u = db.query(User).filter(User.id == r.user_id).first()
+        if u:
+            out.append({"id": r.id, "user": serialize_user(u, viewer=user), "created_at": r.created_at.isoformat()})
+    return {"requests": out}
+
+
+@router.post("/{chat_id}/join-requests/{req_id}")
+def decide_join_request(
+    chat_id: int,
+    req_id: int,
+    payload: JoinDecisionPayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    chat = _require_chat_admin(db, chat_id, user)
+    req = db.query(JoinRequest).filter(JoinRequest.id == req_id, JoinRequest.chat_id == chat_id).first()
+    if not req:
+        raise HTTPException(status_code=404, detail="درخواست پیدا نشد.")
+    if payload.action == "approve":
+        req.status = "approved"
+        exists = db.query(ChatMember).filter(ChatMember.chat_id == chat_id, ChatMember.user_id == req.user_id).first()
+        if not exists:
+            db.add(ChatMember(chat_id=chat_id, user_id=req.user_id, role="member", folder="groups" if chat.type == "group" else "channels"))
+            chat.members_count = (chat.members_count or 0) + 1
+    else:
+        req.status = "rejected"
+    db.commit()
+    return {"ok": True, "status": req.status}
+
+
+@router.get("/{chat_id}/stats")
+def get_chat_stats(chat_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    chat = db.query(Chat).filter(Chat.id == chat_id).first()
+    if not chat:
+        raise HTTPException(status_code=404, detail="چت پیدا نشد.")
+    msgs = db.query(Message).filter(Message.chat_id == chat_id, Message.is_deleted.is_(False)).all()
+    total_views = sum((m.views_count or 0) for m in msgs)
+    media_count = sum(1 for m in msgs if m.type in ("image", "video", "voice", "file"))
+    pinned_count = sum(1 for m in msgs if m.is_pinned)
+    return {
+        "chat_id": chat_id,
+        "members_count": chat.members_count or db.query(ChatMember).filter(ChatMember.chat_id == chat_id).count(),
+        "messages_count": len(msgs),
+        "total_views": total_views,
+        "media_count": media_count,
+        "pinned_count": pinned_count,
+        "rules": getattr(chat, "rules", "") or "",
+        "welcome_message": getattr(chat, "welcome_message", "") or "",
+        "slow_mode_sec": chat.slow_mode_sec or 0,
+        "auto_approve": bool(getattr(chat, "auto_approve", True)),
+        "anti_spam_enabled": bool(getattr(chat, "anti_spam_enabled", False)),
+        "max_members": getattr(chat, "max_members", 200000) or 200000,
+        "invite_code": chat.invite_link,
+    }

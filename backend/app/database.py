@@ -44,6 +44,21 @@ _MIGRATIONS = [
     ("audit_logs", "prev_hash", "VARCHAR(64) DEFAULT ''"),
     ("audit_logs", "entry_hash", "VARCHAR(64) DEFAULT ''"),
     ("users", "privacy_stories", "VARCHAR(16) DEFAULT 'everyone'"),
+    # v12 additions
+    ("users", "email", "VARCHAR(160) NULL"),
+    ("users", "is_premium", "BOOLEAN DEFAULT FALSE NOT NULL"),
+    ("users", "premium_until", "TIMESTAMP NULL"),
+    ("users", "dnd_start", "VARCHAR(8) DEFAULT '' NOT NULL"),
+    ("users", "dnd_end", "VARCHAR(8) DEFAULT '' NOT NULL"),
+    ("chats", "invite_expires_at", "TIMESTAMP NULL"),
+    ("chats", "rules", "TEXT DEFAULT '' NOT NULL"),
+    ("chats", "welcome_message", "TEXT DEFAULT '' NOT NULL"),
+    ("chats", "auto_approve", "BOOLEAN DEFAULT TRUE NOT NULL"),
+    ("chats", "anti_spam_enabled", "BOOLEAN DEFAULT FALSE NOT NULL"),
+    ("chats", "max_members", "INTEGER DEFAULT 200000 NOT NULL"),
+    ("chats", "linked_chat_id", "INTEGER NULL"),
+    ("stories", "is_highlight", "BOOLEAN DEFAULT FALSE NOT NULL"),
+    ("stories", "audience", "VARCHAR(24) DEFAULT 'everybody' NOT NULL"),
 ]
 
 
