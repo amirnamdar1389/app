@@ -464,10 +464,19 @@ export function MessengerApp() {
 
                       <div className="mt-0.5 flex items-center justify-between gap-2">
                         <div className={`flex min-w-0 items-center gap-1 truncate text-xs ${isActive ? "text-white/90" : "text-[var(--zirra-muted)]"}`}>
-                          {chat.last_message?.is_mine && (
-                            <CheckCheck className={`h-3.5 w-3.5 shrink-0 ${isActive ? "text-white" : "text-emerald-500"}`} />
+                          {typeof window !== "undefined" && localStorage.getItem(`zirra_draft_${chat.id}`) && !isActive ? (
+                            <>
+                              <span className="shrink-0 font-bold text-rose-500">پیش‌نویس:</span>
+                              <span className="truncate">{localStorage.getItem(`zirra_draft_${chat.id}`)}</span>
+                            </>
+                          ) : (
+                            <>
+                              {chat.last_message?.is_mine && (
+                                <CheckCheck className={`h-3.5 w-3.5 shrink-0 ${isActive ? "text-white" : "text-emerald-500"}`} />
+                              )}
+                              <span className="truncate">{chat.last_message?.text || "بدون پیام"}</span>
+                            </>
                           )}
-                          <span className="truncate">{chat.last_message?.text || "بدون پیام"}</span>
                         </div>
 
                         <div className="flex shrink-0 items-center gap-1">

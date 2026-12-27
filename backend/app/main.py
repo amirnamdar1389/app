@@ -11,13 +11,21 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from .config import UPLOAD_DIR, settings
-from .database import Base, SessionLocal, engine, ensure_schema_migrations
+from .database import (
+    Base,
+    SessionLocal,
+    engine,
+    ensure_schema_migrations,
+    sync_postgres_sequences,
+    wait_for_db,
+)
 from .protocols import PROTOCOL_REGISTRY
 from .routers import admin, auth, bots, calls, chats, messages, stories, users, ws
 from .security import get_client_ip
 from .seed import run_seed
 
 logger = logging.getLogger("zirra.app")
+_BOOT_TIME = time.time()
 
 # Lightweight in-memory sliding window rate limiter
 _rate_buckets = defaultdict(deque)
@@ -25,15 +33,23 @@ _rate_buckets = defaultdict(deque)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    ensure_schema_migrations()
-    db = SessionLocal()
-    try:
-        run_seed(db)
-    except Exception as exc:
-        logger.warning("Seed warning: %s", type(exc).__name__)
-    finally:
-        db.close()
+    if wait_for_db(max_attempts=10, delay_sec=1.5):
+        try:
+            Base.metadata.create_all(bind=engine)
+        except Exception as exc:
+            logger.warning("create_all warning: %s", type(exc).__name__)
+        ensure_schema_migrations()
+        db = SessionLocal()
+        try:
+            run_seed(db)
+        except Exception as exc:
+            db.rollback()
+            logger.warning("Seed warning: %s", exc)
+        finally:
+            db.close()
+        sync_postgres_sequences()
+    else:
+        logger.error("Database unreachable during startup; continuing in degraded mode.")
     yield
 
 

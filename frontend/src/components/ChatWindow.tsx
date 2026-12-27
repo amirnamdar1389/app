@@ -80,6 +80,7 @@ export function ChatWindow({
   const [recordSec, setRecordSec] = useState(0);
   const [selectedMsg, setSelectedMsg] = useState<Message | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [showScrollDown, setShowScrollDown] = useState(false);
   const [autoDeleteMenu, setAutoDeleteMenu] = useState(false);
   const [autoDeleteSec, setAutoDeleteSec] = useState(chat.auto_delete_sec || 0);
   const [forwardMsg, setForwardMsg] = useState<Message | null>(null);
@@ -524,7 +525,13 @@ export function ChatWindow({
       )}
 
       {/* Messages Canvas */}
-      <div className="zirra-chat-canvas relative flex-1 overflow-y-auto px-3 py-4 sm:px-6">
+      <div
+        className="zirra-chat-canvas relative flex-1 overflow-y-auto px-3 py-4 sm:px-6"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setShowScrollDown(el.scrollHeight - el.scrollTop - el.clientHeight > 260);
+        }}
+      >
         <div className="mx-auto flex max-w-3xl flex-col gap-2.5">
           {visibleMessages.map((msg) => {
             if (msg.type === "system") {
@@ -825,6 +832,16 @@ export function ChatWindow({
           })}
           <div ref={bottomRef} />
         </div>
+        {showScrollDown && (
+          <button
+            type="button"
+            onClick={() => bottomRef.current?.scrollIntoView({ behavior: "smooth" })}
+            title="رفتن به آخرین پیام"
+            className="sticky bottom-3 float-left z-20 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--zirra-border)] bg-[var(--zirra-surface)] text-lg font-bold shadow-lg transition hover:scale-105"
+          >
+            ↓
+          </button>
+        )}
       </div>
 
       {/* Reply / Edit Strip */}

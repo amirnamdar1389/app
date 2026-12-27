@@ -145,6 +145,20 @@ def admin_overview(admin: User = Depends(require_admin), db: Session = Depends(g
     }
 
 
+@router.get("/api/v1/admin/system/health")
+def admin_system_health(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    dialect = db.bind.dialect.name if db.bind is not None else "unknown"
+    return {
+        "ok": True,
+        "db_dialect": dialect,
+        "users_count": db.query(User).count(),
+        "chats_count": db.query(Chat).count(),
+        "messages_count": db.query(Message).count(),
+        "feature_flags_count": db.query(FeatureFlag).count(),
+        "protocols_count": len(PROTOCOL_REGISTRY),
+    }
+
+
 @router.get("/api/v1/admin/sms/status")
 async def admin_sms_status(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     credit = await get_sms_credit(db)

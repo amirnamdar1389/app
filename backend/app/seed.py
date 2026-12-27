@@ -423,6 +423,13 @@ FEATURE_CATEGORIES = [
         ("auto_db_migrations", "مهاجرت خودکار و بدون‌خطای دیتابیس", "Zero-Downtime DB Migrations"),
         ("cloudflare_origin_tls", "پشتیبانی کامل SSL کلودفلر بدون نیاز به Certbot", "Cloudflare Origin TLS Ready"),
     ]),
+    ("v5_reliability", "پایداری سرور و امکانات جدید (v5)", "Reliability & UX Polish (v5)", [
+        ("scroll_bottom_fab_v2", "دکمه شناور پرش به آخرین پیام در گفتگو", "Floating Scroll-to-Bottom FAB"),
+        ("draft_list_badge", "نشان پیش‌نویس ذخیره شده در لیست گفتگوها", "Saved Draft Badge in Chat List"),
+        ("pg_deadlock_free_migrate", "مهاجرت امن و بدون قفل PostgreSQL", "Deadlock-Free PG Migrations"),
+        ("ipv4_safe_nginx", "سازگاری کامل Nginx روی سرورهای IPv4", "IPv4-Safe Nginx Binding"),
+        ("pg_sequence_autosync", "همگام‌سازی خودکار دنباله ID در PostgreSQL", "Auto PG Sequence Sync"),
+    ]),
 ]
 
 

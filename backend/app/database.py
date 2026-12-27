@@ -1,4 +1,5 @@
 import logging
+import time
 from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 from .config import settings
@@ -15,6 +16,8 @@ engine = create_engine(
     db_url,
     connect_args={"check_same_thread": False} if is_sqlite else {"connect_timeout": 10},
     pool_pre_ping=not is_sqlite,
+    pool_size=10 if not is_sqlite else 5,
+    max_overflow=20 if not is_sqlite else 10,
     future=True,
 )
 
@@ -45,25 +48,67 @@ _MIGRATIONS = [
 
 
 def ensure_schema_migrations() -> None:
-    """Apply safe, idempotent schema upgrades for existing databases."""
+    """
+    Deadlock-free, idempotent schema upgrades for existing PostgreSQL/SQLite databases.
+    Inspects schema on the SAME connection and uses short lock_timeout per ALTER TABLE
+    so startup NEVER hangs or crashes waiting for a second pooled connection.
+    """
     try:
-        inspector = inspect(engine)
-        existing_tables = set(inspector.get_table_names())
-        with engine.begin() as conn:
-            for table, col, ddl in _MIGRATIONS:
-                if table not in existing_tables:
-                    continue
-                cols = {c["name"] for c in inspector.get_columns(table)}
-                if col in cols:
-                    continue
+        with engine.connect() as conn:
+            insp = inspect(conn)
+            existing_tables = set(insp.get_table_names())
+            table_cols = {
+                t: {c["name"] for c in insp.get_columns(t)}
+                for t in {m[0] for m in _MIGRATIONS}
+                if t in existing_tables
+            }
+    except Exception as exc:
+        logger.warning("Schema inspection skipped: %s", type(exc).__name__)
+        return
+
+    for table, col, ddl in _MIGRATIONS:
+        if table not in table_cols or col in table_cols[table]:
+            continue
+        try:
+            with engine.begin() as conn:
                 if is_sqlite:
                     sql_ddl = ddl.replace("TIMESTAMP NULL", "DATETIME NULL")
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {sql_ddl}"))
                 else:
+                    conn.execute(text("SET LOCAL lock_timeout = '3s'"))
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col} {ddl}"))
-                logger.info("Applied schema migration: %s.%s", table, col)
-    except Exception as exc:
-        logger.warning("Schema migration check warning: %s", type(exc).__name__)
+            logger.info("Applied schema migration: %s.%s", table, col)
+        except Exception as exc:
+            logger.warning("Migration %s.%s warning: %s", table, col, type(exc).__name__)
+
+
+def sync_postgres_sequences() -> None:
+    """Keep PostgreSQL SERIAL sequences aligned after explicit-ID seeding."""
+    if is_sqlite:
+        return
+    for table in ("users", "chats", "messages", "feature_flags", "bots", "ads", "stories"):
+        try:
+            with engine.begin() as conn:
+                conn.execute(
+                    text(
+                        f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), "
+                        f"COALESCE((SELECT MAX(id) FROM {table}), 1), true)"
+                    )
+                )
+        except Exception:
+            pass
+
+
+def wait_for_db(max_attempts: int = 10, delay_sec: float = 2.0) -> bool:
+    for attempt in range(1, max_attempts + 1):
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+            return True
+        except Exception as exc:
+            logger.warning("DB not ready (%s/%s): %s", attempt, max_attempts, type(exc).__name__)
+            time.sleep(delay_sec)
+    return False
 
 
 def get_db():

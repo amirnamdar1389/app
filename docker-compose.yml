@@ -12,7 +12,7 @@ services:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-zirra} -d ${POSTGRES_DB:-zirra_chat}"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 6
     networks:
       - zirra_internal
 
@@ -30,11 +30,11 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
       interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
+      timeout: 8s
+      retries: 10
+      start_period: 45s
     expose:
       - "8000"
     networks:
@@ -49,8 +49,8 @@ services:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
       timeout: 5s
-      retries: 5
-      start_period: 10s
+      retries: 6
+      start_period: 15s
     expose:
       - "4000"
     networks:
@@ -64,13 +64,13 @@ services:
       BACKEND_INTERNAL_URL: http://backend:8000
     depends_on:
       backend:
-        condition: service_healthy
+        condition: service_started
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 20s
       timeout: 5s
-      retries: 5
-      start_period: 25s
+      retries: 6
+      start_period: 30s
     expose:
       - "3000"
     networks:
@@ -93,7 +93,7 @@ services:
       frontend:
         condition: service_started
       backend:
-        condition: service_healthy
+        condition: service_started
       realtime:
         condition: service_started
     networks:

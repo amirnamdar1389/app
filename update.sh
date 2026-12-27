@@ -30,9 +30,9 @@ chmod +x "$SCRIPT_DIR/deploy/nginx/zirra-ssl-entrypoint.sh"
 
 # Cleanly fix unquoted spaces in existing .env lines (e.g. APP_NAME=Zirra Chat)
 if [ -f ".env" ]; then
+  sed -i 's/\r$//' .env
   sed -i 's/^APP_NAME=Zirra Chat$/APP_NAME="Zirra Chat"/' .env
   sed -i 's/^APP_NAME_FA=زیرا چت$/APP_NAME_FA="زیرا چت"/' .env
-  sed -i 's/\r$//' .env
 
   DOMAIN="$(get_env DOMAIN)"
   SERVER_IP="$(get_env SERVER_IP)"
