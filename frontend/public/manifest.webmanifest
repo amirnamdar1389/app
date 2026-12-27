@@ -1,0 +1,13 @@
+{
+  "name": "زیرا همه | ZIRAHAME",
+  "short_name": "زیرا",
+  "start_url": "/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "fa",
+  "background_color": "#071a13",
+  "theme_color": "#0b3d2e",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

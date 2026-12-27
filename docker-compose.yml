@@ -1,0 +1,23 @@
+services:
+  app:
+    build: .
+    container_name: zirahame-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      # در production کد OTP هرگز به کلاینت برگردانده نمی‌شود
+      ALLOW_DEV_OTP: "false"
+      SMS_PROVIDER: ${SMS_PROVIDER:-console}
+      APP_SECRET: ${APP_SECRET:?APP_SECRET را در .env تنظیم کنید}
+      DB_PATH: /data/zirahame.db
+      UPLOAD_DIR: /data/uploads
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-100}
+    volumes:
+      - zira-data:/data
+    # برای دامنه app.zirra.ir پشت Nginx هاست (نگاه کنید به docs/INSTALL-VPS.md)
+    # یا پروکسی را با nginx/conf.d/zirahame.conf داخل همین compose فعال کنید.
+
+volumes:
+  zira-data:

@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Vazirmatn", system-ui, sans-serif;
+  --color-zira-50: #ecfdf5;
+  --color-zira-100: #d1fae5;
+  --color-zira-500: #10a368;
+  --color-zira-600: #0e7a52;
+  --color-zira-700: #0b5e3f;
+  --color-zira-900: #0b3d2e;
+}
+
+html, body, #root { height: 100%; }
+body { font-family: var(--font-sans); background: #071a13; color: #e7f5ee; overflow: hidden; }
+body[data-theme='light'] { background: #eef4f0; color: #123528; }
+
+.glass { background: rgba(255,255,255,.06); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.09); }
+body[data-theme='light'] .glass { background: rgba(255,255,255,.75); border-color: rgba(14,122,82,.12); }
+.card { border-radius: 1.1rem; }
+.scroll-thin::-webkit-scrollbar { width: 5px; height: 5px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: rgba(16,163,104,.45); border-radius: 99px; }
+.scroll-thin { scrollbar-width: thin; scrollbar-color: rgba(16,163,104,.45) transparent; }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes popIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+.anim-fade-up { animation: fadeUp .35s cubic-bezier(.22,1,.36,1) both; }
+.anim-pop { animation: popIn .2s ease both; }
+@keyframes typingDot { 0%, 60%, 100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-4px); opacity: 1; } }
+.typing-dot { animation: typingDot 1.2s infinite; }
+.typing-dot:nth-child(2) { animation-delay: .15s; } .typing-dot:nth-child(3) { animation-delay: .3s; }
+@keyframes pulseRing { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.5); } 70% { box-shadow: 0 0 0 14px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
+.pulse-ring { animation: pulseRing 1.6s infinite; }
+
+/* chat wallpaper pattern */
+.wallpaper {
+  background-color: #0a241a;
+  background-image: radial-gradient(rgba(52,211,153,.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+body[data-theme='light'] .wallpaper { background-color: #e9f2ec; background-image: radial-gradient(rgba(14,122,82,.12) 1px, transparent 1px); }
+
+input, textarea, select { outline: none; }
+input:focus, textarea:focus, select:focus { border-color: var(--color-zira-500) !important; box-shadow: 0 0 0 3px rgba(16,163,104,.18); }
+.field { width: 100%; border-radius: .85rem; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); padding: .65rem 1rem; font-size: .92rem; }
+body[data-theme='light'] .field { background: #fff; border-color: #cfdfd5; color: #123528; }
+.btn-primary { background: linear-gradient(135deg, #10b981, #0e7a52); color: #fff; font-weight: 700; border-radius: .9rem; padding: .65rem 1.4rem; transition: .2s; }
+.btn-primary:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: .5; transform: none; }
+.btn-ghost { border-radius: .9rem; padding: .6rem 1.1rem; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); transition: .2s; }
+body[data-theme='light'] .btn-ghost { border-color: #cfdfd5; background: #fff; }
+.btn-ghost:hover { border-color: #10b981; color: #34d399; }
+.chip { border-radius: 99px; padding: .35rem .9rem; font-size: .8rem; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); cursor: pointer; transition: .2s; white-space: nowrap; }
+body[data-theme='light'] .chip { background: #fff; border-color: #cfdfd5; }
+.chip.active { background: #0e7a52; color: #fff; border-color: #0e7a52; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: .8rem; transition: .2s; flex: none; }
+.icon-btn:hover { background: rgba(16,163,104,.18); color: #34d399; }
+.modal-bg { background: rgba(2,10,6,.72); backdrop-filter: blur(6px); }
+.skeleton { background: linear-gradient(90deg, rgba(255,255,255,.06) 25%, rgba(255,255,255,.14) 50%, rgba(255,255,255,.06) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: .7rem; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+video.call-video { object-fit: cover; background: #000; }

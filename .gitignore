@@ -1,0 +1,9 @@
+node_modules/
+dist/
+backend/data/
+backend/uploads/
+data/
+.env
+*.log
+.DS_Store
+*.tsbuildinfo
