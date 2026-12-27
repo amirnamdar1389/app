@@ -145,7 +145,7 @@ async def request_otp(payload: OtpRequestPayload, request: Request, db: Session 
 
     code = generate_otp_code(5)
 
-    # Persist OTP safely (auto-recovers stale PostgreSQL sequences!)
+    # Persist OTP safely (auto-heals missing tables, migrations & stale PG sequences!)
     try:
         otp = OtpCode(
             phone=phone,
@@ -155,9 +155,11 @@ async def request_otp(payload: OtpRequestPayload, request: Request, db: Session 
         db.add(otp)
         db.commit()
     except Exception as exc:
-        logger.warning("OTP insert retry after sequence sync: %s", type(exc).__name__)
+        logger.warning("OTP insert retry after DB self-heal: %s", type(exc).__name__)
         db.rollback()
         try:
+            Base.metadata.create_all(bind=engine)
+            ensure_schema_migrations()
             sync_postgres_sequences()
             otp = OtpCode(
                 phone=phone,
@@ -168,10 +170,11 @@ async def request_otp(payload: OtpRequestPayload, request: Request, db: Session 
             db.commit()
         except Exception as exc2:
             db.rollback()
-            logger.error("OTP insert failed: %s", exc2)
+            err_kind = type(exc2).__name__
+            logger.exception("OTP insert failed: %s", err_kind)
             raise HTTPException(
                 status_code=503,
-                detail="خطای موقت در ذخیره‌سازی کد تایید. لطفاً دوباره تلاش کنید.",
+                detail=f"خطای موقت در ذخیره‌سازی کد تایید ({err_kind}). لطفاً دوباره تلاش کنید یا update.sh را اجرا کنید.",
             )
 
     # Attempt sms.ir v1 delivery; if unconfigured/failing, provide safe demo fallback

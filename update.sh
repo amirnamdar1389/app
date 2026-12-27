@@ -100,7 +100,17 @@ echo "[+] بازسازی و راه‌اندازی مجدد سرویس‌ها (ب
 COMPOSE_PARALLEL_LIMIT=1 docker compose build
 docker compose up -d --remove-orphans
 
-echo "[+] بررسی سلامت سرویس Backend..."
+echo "[+] بررسی اتصال و همگام‌سازی خودکار رمز دیتابیس PostgreSQL (بدون حذف اطلاعات)..."
+PG_USER="$(get_env POSTGRES_USER)"
+PG_USER="${PG_USER:-zirra}"
+PG_DB="$(get_env POSTGRES_DB)"
+PG_DB="${PG_DB:-zirra_chat}"
+PG_PASS="$(get_env POSTGRES_PASSWORD)"
+if [ -n "$PG_PASS" ]; then
+  docker compose exec -T postgres psql -U "$PG_USER" -d "$PG_DB" -c "ALTER USER \"${PG_USER}\" WITH PASSWORD '${PG_PASS}';" >/dev/null 2>&1 || true
+fi
+
+echo "[+] بررسی سلامت سرویس Backend و تست واقعی ذخیره OTP..."
 BACKEND_OK=0
 for i in $(seq 1 20); do
   if docker compose exec -T backend python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)" >/dev/null 2>&1; then
@@ -111,9 +121,31 @@ for i in $(seq 1 20); do
   sleep 2
 done
 
-if [ "$BACKEND_OK" -eq 0 ]; then
+if [ "$BACKEND_OK" -eq 1 ]; then
+  docker compose exec -T backend python -c "
+from datetime import timedelta
+from app.database import Base, engine, ensure_schema_migrations, sync_postgres_sequences, SessionLocal
+from app.models import OtpCode, utcnow
+Base.metadata.create_all(bind=engine)
+ensure_schema_migrations()
+sync_postgres_sequences()
+db = SessionLocal()
+try:
+    row = OtpCode(phone='+989000000000', code_hash='probe', expires_at=utcnow() + timedelta(minutes=1))
+    db.add(row)
+    db.flush()
+    db.rollback()
+    print('[✓] تست ذخیره OTP در دیتابیس موفق بود!')
+except Exception as e:
+    db.rollback()
+    print('[!] خطای تست OTP:', type(e).__name__, e)
+    raise
+finally:
+    db.close()
+" || true
+else
   echo "[!] هشدار: Backend هنوز سالم نشده است. لاگ اخیر:"
-  docker compose logs --tail=30 backend || true
+  docker compose logs --tail=40 backend || true
 fi
 
 echo "[+] بررسی اتصال مستقیم Nginx روی پورت 80 و 443..."
