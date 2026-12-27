@@ -343,6 +343,7 @@
     copy: copyText,
     applyTheme: applyTheme,
     applyLanguage: applyLanguage,
+    reboot: function () { return boot(); },
     setState: function (patch) {
       Object.keys(patch || {}).forEach(function (key) { state[key] = patch[key]; });
       requestRender();
@@ -362,7 +363,13 @@
   }
 
   function paint() {
-    if (!currentView || currentView.standalone) return;
+    if (!currentView) return;
+    // login / first-run wizard are painted outside the shell — repaint the whole
+    // auth screen so state changes (wizard steps) actually show up
+    if (currentView.standalone) {
+      renderAuth(currentView);
+      return;
+    }
     var route = parseRoute();
     if (!elements.content) return;
     var html;
@@ -647,7 +654,81 @@
     }, 320);
   }
 
+  function paletteItems() {
+    const items = NAV.map((item) => ({
+      label: PC.t(item.label), hint: item.href, icon: item.icon, run: () => go(item.href),
+    }));
+    items.push(
+      { label: PC.t('cmd.new_peer'), hint: 'N', icon: 'plus', run: () => { location.hash = '#/peers'; setTimeout(() => { const btn = doc.querySelector('[data-action="openCreate"]'); if (btn) btn.click(); }, 220); } },
+      { label: PC.t('cmd.refresh'), hint: 'R', icon: 'rotate', run: () => loadAndRender(true) },
+      { label: PC.t('cmd.theme'), hint: '', icon: 'zap', run: () => { const next = (state.theme === 'dark' ? 'light' : 'dark'); applyTheme(next); try { localStorage.setItem('portal-theme', next); } catch (err) { /* ignore */ } paint(); } },
+      { label: PC.t('cmd.lang'), hint: '', icon: 'globe', run: () => { const next = PC.lang() === 'fa' ? 'en' : 'fa'; applyLanguage(next); try { localStorage.setItem('portal-lang', next); } catch (err) { /* ignore */ } paint(); } },
+      { label: PC.t('cmd.doctor'), hint: '', icon: 'shield', run: () => go('#/system') },
+      { label: PC.t('cmd.logout'), hint: '', icon: 'logout', run: () => api('/api/logout', { method: 'POST' }).then(() => location.reload()) },
+    );
+    return items;
+  }
+
+  function openPalette() {
+    if (modalState) closeModal();
+    const items = paletteItems();
+    let index = 0;
+    const wrap = doc.createElement('div');
+    wrap.className = 'palette-backdrop';
+    wrap.innerHTML = '<div class="palette" role="dialog" aria-label="' + PC.esc(PC.t('cmd.title')) + '">' +
+      '<input class="palette-input" placeholder="' + PC.esc(PC.t('cmd.search')) + '" aria-label="search">' +
+      '<div class="palette-list"></div></div>';
+    doc.body.appendChild(wrap);
+    const input = wrap.querySelector('.palette-input');
+    const list = wrap.querySelector('.palette-list');
+    const draw = () => {
+      const q = input.value.trim().toLowerCase();
+      const filtered = items.filter((item) => !q || item.label.toLowerCase().includes(q));
+      if (!filtered.length) { list.innerHTML = '<div class="palette-empty">' + PC.esc(PC.t('cmd.empty')) + '</div>'; return; }
+      index = Math.min(index, filtered.length - 1);
+      list.innerHTML = filtered.map((item, i) => '<button class="palette-item' + (i === index ? ' active' : '') + '" data-i="' + i + '">' +
+        PC.icon(item.icon, 15) + '<span class="grow">' + PC.esc(item.label) + '</span>' +
+        (item.hint ? '<kbd>' + PC.esc(item.hint) + '</kbd>' : '') + '</button>').join('');
+      list.querySelectorAll('.palette-item').forEach((button, i) => {
+        button.addEventListener('click', () => { closePalette(); filtered[i].run(); });
+        button.addEventListener('mouseenter', () => { index = i; draw(); });
+      });
+    };
+    const closePalette = () => {
+      doc.removeEventListener('keydown', onKey, true);
+      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      wrap.__open = false;
+    };
+    const onKey = (event) => {
+      const filtered = items.filter((item) => !input.value.trim() || item.label.toLowerCase().includes(input.value.trim().toLowerCase()));
+      if (event.key === 'Escape') { event.preventDefault(); closePalette(); return; }
+      if (event.key === 'ArrowDown') { event.preventDefault(); index = Math.min(filtered.length - 1, index + 1); draw(); return; }
+      if (event.key === 'ArrowUp') { event.preventDefault(); index = Math.max(0, index - 1); draw(); return; }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        const choice = filtered[index];
+        closePalette();
+        if (choice) choice.run();
+      }
+    };
+    wrap.addEventListener('mousedown', (event) => { if (event.target === wrap) closePalette(); });
+    input.addEventListener('input', () => { index = 0; draw(); });
+    doc.addEventListener('keydown', onKey, true);
+    wrap.__open = true;
+    draw();
+    setTimeout(() => input.focus(), 20);
+    return wrap;
+  }
+
   function handleKeydown(event) {
+    const meta = event.ctrlKey || event.metaKey;
+    if (meta && String(event.key).toLowerCase() === 'k') {
+      const open = doc.querySelector('.palette-backdrop');
+      event.preventDefault();
+      if (open) return;
+      if (state.me) openPalette();
+      return;
+    }
     if (event.key === 'Escape' && modalState) closeModal();
     if (event.key === 'Enter' || event.key === ' ') {
       var target = event.target;
@@ -659,6 +740,9 @@
   }
 
   /* ------------------------------------------------------------------- boot */
+  var listenersBound = false;
+  var listenersBound2 = false;
+
   function boot() {
     try { state.theme = localStorage.getItem('portal-theme') || 'dark'; } catch (err) { state.theme = 'dark'; }
     applyTheme(state.theme);
@@ -669,13 +753,16 @@
     doc.documentElement.setAttribute('lang', PC.lang());
     doc.documentElement.setAttribute('dir', PC.dir());
 
-    doc.addEventListener('click', handleClick, true);
-    doc.addEventListener('submit', handleSubmit, true);
-    doc.addEventListener('change', handleChange, true);
-    doc.addEventListener('input', handleInput, true);
-    doc.addEventListener('keydown', handleKeydown);
+    if (!listenersBound) {
+      listenersBound = true;
+      doc.addEventListener('click', handleClick, true);
+      doc.addEventListener('submit', handleSubmit, true);
+      doc.addEventListener('change', handleChange, true);
+      doc.addEventListener('input', handleInput, true);
+      doc.addEventListener('keydown', handleKeydown);
+    }
 
-    api('/api/bootstrap').then(function (data) {
+    var bootChain = api('/api/bootstrap').then(function (data) {
       state.boot = data;
       state.booted = true;
       if (!localStorage.getItem('portal-lang') && data.language) applyLanguage(data.language);
@@ -701,7 +788,9 @@
         '<button class="btn primary mt-8" onclick="location.reload()">' + PC.esc(PC.t('common.retry')) + '</button></div></div></div>';
     });
 
-    root.addEventListener('hashchange', function () {
+    if (!listenersBound2) {
+      listenersBound2 = true;
+      root.addEventListener('hashchange', function () {
       if (!state.me && !state.booted) return;
       if (!state.me && state.boot && (!state.boot.setupRequired)) {
         var route = parseRoute();
@@ -710,10 +799,12 @@
           return;
         }
       }
-      loadAndRender();
-      var sidebar = doc.getElementById('sidebar');
-      if (sidebar) sidebar.classList.remove('open');
-    });
+        loadAndRender();
+        var sidebar = doc.getElementById('sidebar');
+        if (sidebar) sidebar.classList.remove('open');
+      });
+    }
+    return bootChain;
   }
 
   function goDestination() {
@@ -726,7 +817,7 @@
     return loadAndRender();
   }
 
-  root.PortalApp = { state: state, api: api, boot: boot, go: go, toast: toast };
+  root.PortalApp = { state: state, api: api, boot: boot, go: go, toast: toast, palette: openPalette };
 
   if (doc.readyState === 'loading') {
     doc.addEventListener('DOMContentLoaded', boot);

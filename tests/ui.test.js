@@ -209,3 +209,89 @@ test('Portal UI boots and every page renders without errors', { timeout: 120000 
   assert.deepEqual(errors, [], `frontend must not log errors (${errors.join(' | ')})`);
   assert.ok(server.logs().includes('listen'), 'server logged startup');
 });
+
+test('first-run wizard advances through all steps and the login form works', { timeout: 120000 }, async (t) => {
+  if (!JSDOM) {
+    t.skip('jsdom is not installed (npm install --no-save jsdom)');
+    return;
+  }
+  const server = await startServer();
+  const doms = [];
+  t.after(() => {
+    for (const item of doms) { try { item.window.close(); } catch { /* ignore */ } }
+    try { server.child.kill('SIGTERM'); } catch { /* ignore */ }
+    try { fs.rmSync(server.dataDir, { recursive: true, force: true }); } catch { /* ignore */ }
+  });
+
+  const jar = new Map();
+  const cookie = () => [...jar.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
+  const netFetch = (input, init = {}) => {
+    const url = typeof input === 'string' ? new URL(input, server.base).toString() : input;
+    const headers = { ...(init.headers || {}) };
+    if (jar.size) headers.cookie = cookie();
+    return fetch(url, { ...init, headers, redirect: 'manual' }).then((res) => {
+      for (const raw of res.headers.getSetCookie()) {
+        const [pair] = raw.split(';');
+        const at = pair.indexOf('=');
+        jar.set(pair.slice(0, at), pair.slice(at + 1));
+      }
+      return res;
+    });
+  };
+
+  const mount = (hash) => {
+    const html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8').replace(/<script src="[^"]+"><\/script>/g, '');
+    const dom = new JSDOM(html, { url: `${server.base}/${hash}`, runScripts: 'outside-only', pretendToBeVisual: true });
+    const { window } = dom;
+    window.console.error = () => {};
+    window.fetch = (input, init) => netFetch(input, init);
+    window.navigator.clipboard = { writeText: () => Promise.resolve() };
+    loadScripts(window);
+    doms.push(dom);
+    return window;
+  };
+
+  // --- wizard -------------------------------------------------------------
+  const window = mount('#/setup');
+  const doc = window.document;
+  const stepOf = () => ((doc.querySelector('form[data-form="setupStep"]') || {}).getAttribute
+    ? doc.querySelector('form[data-form="setupStep"]').getAttribute('data-step') : null);
+  await waitFor(() => doc.querySelector('form[data-form="setupStep"]'), 12000);
+
+  const fill = (name, value) => {
+    const input = doc.querySelector(`[name="${name}"]`);
+    assert.ok(input, `wizard field ${name} exists`);
+    input.value = value;
+  };
+  const next = () => doc.querySelector('form[data-form="setupStep"] button[type="submit"]').click();
+
+  fill('name', 'Wizard Owner');
+  fill('email', 'owner@test.local');
+  fill('password', 'PortalTest1!');
+  fill('password2', 'PortalTest1!');
+  next();
+  await waitFor(() => stepOf() === '2', 6000);
+  t.diagnostic('wizard reached step 2');
+
+  fill('serverName', 'Zirra-01');
+  fill('listenPort', '51820');
+  next();
+  await waitFor(() => stepOf() === '3', 6000);
+  t.diagnostic('wizard reached step 3');
+
+  next();
+  await waitFor(() => doc.querySelector('.sidebar'), 15000);
+  assert.ok(doc.querySelectorAll('.nav-item').length >= 7, 'shell rendered after the wizard');
+  assert.equal(doc.querySelector('.auth'), null, 'auth screen replaced by the panel');
+
+  // --- login --------------------------------------------------------------
+  jar.clear();
+  const loginWindow = mount('#/login');
+  const loginDoc = loginWindow.document;
+  await waitFor(() => loginDoc.querySelector('#pw'), 12000);
+  loginDoc.querySelector('#pw').value = 'PortalTest1!';
+  loginDoc.querySelector('form[data-form="login"] button[type="submit"]').click();
+  await waitFor(() => loginDoc.querySelector('.sidebar'), 15000);
+  assert.ok(loginDoc.querySelectorAll('.nav-item').length >= 7, 'login lands inside the panel');
+  t.diagnostic('login form opened the panel');
+});

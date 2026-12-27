@@ -436,3 +436,147 @@ test('static assets and SPA fallback are served with correct types', async () =>
   assert.equal(unknownApi.status, 404);
   assert.equal(unknownApi.json.ok, false);
 });
+
+test('feature pack: export, import, duplicate, transfer, pause, history and expiring links', async () => {
+  const created = await api.post('/api/peers', { name: 'Pack-One', quota: '10GB', days: 30 });
+  assert.equal(created.status, 201);
+  const peerId = created.json.peer.id;
+
+  // CSV export
+  const csv = await api.raw('/api/export/peers.csv');
+  assert.equal(csv.status, 200);
+  assert.ok(String(csv.headers.get('content-type')).includes('text/csv'));
+  const csvText = csv.buffer.toString('utf8');
+  assert.ok(csvText.includes('name,email,ip'));
+  assert.ok(csvText.includes('Pack-One'));
+
+  // bulk import (one name per line, duplicates skipped)
+  const imported = await api.post('/api/peers/import', { text: 'Bulk-A\nBulk-B\nPack-One' });
+  assert.equal(imported.status, 201);
+  assert.equal(imported.json.created.length, 2);
+  assert.ok(imported.json.skipped.some((row) => row.reason === 'duplicate name'));
+
+  // duplicate
+  const dup = await api.post(`/api/peers/${peerId}/duplicate`, {});
+  assert.equal(dup.status, 201);
+  assert.ok(dup.json.peer.name.includes('copy'));
+  assert.notEqual(dup.json.peer.ip, created.json.peer.ip);
+
+  // limits + pause / resume
+  const limits = await api.post(`/api/peers/${peerId}/limits`, { dailyQuota: '1GB' });
+  assert.equal(limits.status, 200);
+  assert.ok(limits.json.peer.dailyQuotaBytes > 0);
+  const paused = await api.post(`/api/peers/${peerId}/pause`, { minutes: 30 });
+  assert.equal(paused.json.peer.enabled, false);
+  assert.ok(paused.json.peer.pausedUntil > 0);
+  const resumed = await api.post(`/api/peers/${peerId}/pause`, {});
+  assert.equal(resumed.json.peer.enabled, true);
+
+  // config history
+  await api.get(`/api/peers/${peerId}/config`);
+  const history = await api.get(`/api/peers/${peerId}/history`);
+  assert.equal(history.status, 200);
+  assert.ok(history.json.versions.length >= 1);
+  const version = await api.get(`/api/peers/${peerId}/history/0`);
+  assert.ok(version.json.config.includes('[Interface]'));
+
+  // expiring link → /l/<token> renders once and can be revoked
+  const link = await api.post(`/api/peers/${peerId}/link`, { ttlMinutes: 5, maxUses: 1 });
+  assert.equal(link.status, 201);
+  assert.ok(link.json.url.includes('/l/'));
+  const page = await api.raw(`/l/${link.json.token}`);
+  assert.equal(page.status, 200);
+  assert.ok(String(page.headers.get('content-type')).includes('text/html'));
+  const pageText = page.buffer.toString('utf8');
+  assert.ok(pageText.includes('[Interface]') || pageText.includes('WireGuard'));
+
+  // transfer to a second interface
+  const second = await api.post('/api/servers', { name: 'Pack', iface: 'wg9', listenPort: 51999, subnetV4: '10.90.0.0/24', subnetV6: 'fd42:90:90::/64' });
+  const moved = await api.post(`/api/peers/${peerId}/transfer`, { serverId: second.json.server.id });
+  assert.equal(moved.status, 200);
+  assert.equal(moved.json.peer.serverId, second.json.server.id);
+  assert.ok(moved.json.config.includes('Endpoint = '));
+  await api.del(`/api/servers/${second.json.server.id}`);
+});
+
+test('feature pack: self-service page, metrics, alerts, maintenance and encrypted backups', async () => {
+  const peers = await api.get('/api/peers?q=Pack-One');
+  const peer = peers.json.peers[0];
+
+  const me = await api.get(`/me/${peer.subToken}?format=json`);
+  assert.equal(me.status, 200);
+  assert.equal(me.json.peer.name, peer.name);
+  const meHtml = await api.raw(`/me/${peer.subToken}`);
+  assert.equal(meHtml.status, 200);
+  assert.ok(meHtml.buffer.toString('utf8').includes('<!doctype html>'));
+
+  // metrics token
+  const token = await api.post('/api/system/metrics-token', {});
+  assert.equal(token.status, 200);
+  const blocked = await fetch(`${server.base}/metrics`);
+  assert.equal(blocked.status, 401);
+  const metrics = await fetch(`${server.base}/metrics`, { headers: { authorization: `Bearer ${token.json.token}` } });
+  assert.equal(metrics.status, 200);
+  const body = await metrics.text();
+  assert.ok(body.includes('portal_peers_total'));
+  assert.ok(body.includes('portal_peer_used_bytes'));
+
+  // alerts
+  const evaluated = await api.post('/api/alerts/evaluate', {});
+  assert.equal(evaluated.status, 200);
+  assert.ok(typeof evaluated.json.open === 'number');
+  const closed = await api.post('/api/alerts/close', { all: true });
+  assert.equal(closed.status, 200);
+
+  // DNS preset editor
+  const preset = await api.post('/api/settings/dns/presets', { key: 'office', label: 'Office', v4: ['10.0.0.53'] });
+  assert.equal(preset.status, 201);
+  assert.ok(preset.json.presets.office);
+  assert.equal((await api.post('/api/settings/dns/presets', { key: 'office', v4: ['10.0.0.54'] })).status, 201);
+  assert.equal((await api.del('/api/settings/dns/presets/office')).status, 200);
+
+  // encrypted backup: magic header, not plaintext JSON
+  const backup = await api.post('/api/system/backup/encrypted', { passphrase: 'verysecret' });
+  assert.equal(backup.status, 200);
+  assert.equal(backup.buffer.slice(0, 5).toString('utf8'), 'PRTL1');
+  assert.ok(!backup.buffer.toString('utf8').includes('"peers"'));
+
+  // maintenance mode: session writes allowed, API-key writes rejected
+  const key = await api.post('/api/apikeys', { name: 'mm', scopes: ['read', 'write'] });
+  const keyToken = key.json.token;
+  await api.post('/api/system/maintenance', { enabled: true, notice: 'upgrade' });
+  const blockedWrite = await fetch(`${server.base}/api/peers`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': keyToken },
+    body: JSON.stringify({ name: 'Blocked-Peer' }),
+  });
+  assert.equal(blockedWrite.status, 503);
+  const allowedWrite = await api.post('/api/peers', { name: 'Owner-Write' });
+  assert.equal(allowedWrite.status, 201);
+  await api.post('/api/system/maintenance', { enabled: false });
+  assert.equal((await api.del(`/api/peers/${allowedWrite.json.peer.id}`)).status, 200);
+
+  // deep health
+  const deep = await api.get('/api/health?deep=1');
+  assert.equal(deep.status, 200);
+  assert.ok(deep.json.summary);
+});
+
+test('feature pack: API keys rotate, recovery codes and session labels', async () => {
+  const created = await api.post('/api/apikeys', { name: 'rotate-me', scopes: ['read'] });
+  const first = created.json.token;
+  const rotated = await api.post(`/api/apikeys/${created.json.key.id}/rotate`, {});
+  assert.equal(rotated.status, 200);
+  assert.notEqual(rotated.json.token, first);
+
+  const oldUsage = await fetch(`${server.base}/api/v1/peers`, { headers: { 'x-api-key': first } });
+  assert.equal(oldUsage.status, 401, 'the old token stops working');
+  const newUsage = await fetch(`${server.base}/api/v1/peers`, { headers: { 'x-api-key': rotated.json.token } });
+  assert.equal(newUsage.status, 200);
+
+  const sessions = await api.get('/api/sessions');
+  assert.ok(sessions.json.sessions.length >= 1);
+  assert.ok(sessions.json.sessions[0].device, 'sessions carry a device label');
+
+  const withoutTotp = await api.post('/api/me/recovery', { password: 'PortalTest1!' });
+  assert.equal(withoutTotp.status, 409, 'recovery codes require 2FA');
+});

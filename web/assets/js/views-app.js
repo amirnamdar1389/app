@@ -58,7 +58,7 @@
     actions: {
       login: function (ctx, form) {
         return ctx.api('/api/login', { method: 'POST', body: { password: form.password, code: form.code } })
-          .then(function () { ctx.go('#/dashboard'); })
+          .then(function () { return ctx.reboot(); })
           .catch(function (err) {
             if (err.code === 'totp_required') {
               ctx.setState({ loginTwoFactor: true });
@@ -209,7 +209,7 @@
         return ctx.api('/api/setup', { method: 'POST', body: payload }).then(function (res) {
           ctx.toast(t('setup.done_title'), 'ok');
           ctx.setState({ boot: Object.assign({}, ctx.state.boot, { setupRequired: false }), setup: null, twoFactor: false });
-          ctx.go('#/dashboard', res);
+          return ctx.reboot();
         });
       },
       setupBack: function (ctx) {
@@ -514,7 +514,10 @@
           return '<option value="' + esc(option[0]) + '"' + selected + '>' + esc(option[1]) + '</option>';
         }).join('') + '</select>' +
         '<button class="btn primary" data-action="openCreate">' + PC.icon('plus', 16) + ' ' + esc(t('peers.new')) + '</button>' +
+        '<button class="btn ghost" data-action="openImport">' + PC.icon('upload', 16) + ' ' + esc(t('peers.import')) + '</button>' +
+        '<a class="btn ghost" href="/api/export/peers.csv">' + PC.icon('download', 16) + ' ' + esc(t('peers.export_csv')) + '</a>' +
         '<a class="btn ghost" href="/api/export/zip">' + PC.icon('download', 16) + ' ' + esc(t('peers.export_zip')) + '</a>' +
+        '<a class="btn ghost" href="/api/export/sheet.html" target="_blank" rel="noopener">' + PC.icon('qr', 16) + ' ' + esc(t('peers.sheet')) + '</a>' +
         '</div>';
     },
     html: function (state) {
@@ -555,6 +558,25 @@
     actions: {
       openCreate: function (ctx) {
         return V.peers.actions.openForm(ctx, null);
+      },
+      openImport: function (ctx) {
+        ctx.modal({
+          title: t('peers.import_title'),
+          wide: true,
+          body: '<form data-form="doImport" class="stack">' +
+            '<div class="field"><label>' + esc(t('peers.import_hint')) + '</label>' +
+            '<textarea class="input" name="text" rows="10" style="font-family:var(--mono);font-size:12px" ' +
+            'placeholder="Ali-iPhone&#10;Sara-Laptop,30GB,30&#10;name,email,quota,days,dnsPreset,tags"></textarea></div>' +
+            '<div class="row"><div class="grow"></div><button class="btn primary" type="submit">' + PC.icon('upload', 15) + ' ' +
+            esc(t('peers.import')) + '</button></div></form>',
+        });
+      },
+      doImport: function (ctx, form) {
+        return ctx.api('/api/peers/import', { method: 'POST', body: { text: form.text } }).then(function (res) {
+          ctx.toast(t('peers.imported') + ' · ' + (res.created || []).length, 'ok');
+          ctx.closeModal();
+          return ctx.reload();
+        });
       },
       openForm: function (ctx, peer) {
         var isEdit = Boolean(peer);
@@ -688,6 +710,11 @@
         '<div class="row" style="gap:8px">' +
         '<a class="btn ghost small" href="#/peers">' + PC.icon('back', 15) + ' ' + esc(t('common.back')) + '</a>' +
         '<button class="btn small" data-action="rotate">' + PC.icon('rotate', 15) + ' ' + esc(t('peer.rotate')) + '</button>' +
+        '<button class="btn small" data-action="pause">' + PC.icon('clock', 15) + ' ' + esc(t('peer.pause')) + '</button>' +
+        '<button class="btn small" data-action="makeLink">' + PC.icon('link', 15) + ' ' + esc(t('peer.link')) + '</button>' +
+        '<button class="btn small" data-action="duplicate">' + PC.icon('copy', 15) + ' ' + esc(t('peer.duplicate')) + '</button>' +
+        '<button class="btn small" data-action="transfer">' + PC.icon('server', 15) + ' ' + esc(t('peer.transfer')) + '</button>' +
+        '<button class="btn small" data-action="history">' + PC.icon('file', 15) + ' ' + esc(t('peer.history')) + '</button>' +
         '<button class="btn small ' + (peer.enabled && !peer.suspended ? 'danger' : 'ok') + '" data-action="toggle">' +
         PC.icon('power', 15) + ' ' + esc(peer.enabled && !peer.suspended ? t('common.disabled') : t('common.enabled')) + '</button>' +
         '</div></div></div>' +
@@ -810,6 +837,93 @@
               ctx.go('#/peers');
             });
           });
+      },
+      pause: function (ctx) {
+        var peer = (ctx.state.peer || {}).peer;
+        ctx.modal({
+          title: t('peer.pause_title'),
+          body: '<form data-form="doPause" class="stack">' +
+            '<div class="field"><label>' + esc(t('peer.pause_minutes')) + '</label>' +
+            '<input class="input mono" type="number" name="minutes" value="60" min="0" max="43200"></div>' +
+            '<div class="row"><div class="grow"></div><button class="btn primary" type="submit">' + esc(t('common.save')) + '</button></div></form>',
+        });
+        void peer;
+      },
+      doPause: function (ctx, form) {
+        var peer = (ctx.state.peer || {}).peer;
+        return ctx.api('/api/peers/' + peer.id + '/pause', { method: 'POST', body: { minutes: Number(form.minutes) || 0 } })
+          .then(function () { ctx.toast(t('peer.paused'), 'ok'); ctx.closeModal(); return ctx.reload(); });
+      },
+      makeLink: function (ctx) {
+        ctx.modal({
+          title: t('peer.link_title'),
+          body: '<form data-form="doLink" class="stack">' +
+            '<div class="field"><label>' + esc(t('peer.link_ttl')) + '</label>' +
+            '<input class="input mono" type="number" name="ttlMinutes" value="60" min="1" max="525600"></div>' +
+            '<div class="field"><label>' + esc(t('peer.link_uses')) + '</label>' +
+            '<input class="input mono" type="number" name="maxUses" value="1" min="0" max="1000"></div>' +
+            '<div class="row"><div class="grow"></div><button class="btn primary" type="submit">' + esc(t('common.create')) + '</button></div></form>',
+        });
+      },
+      doLink: function (ctx, form) {
+        var peer = (ctx.state.peer || {}).peer;
+        return ctx.api('/api/peers/' + peer.id + '/link', {
+          method: 'POST',
+          body: { ttlMinutes: Number(form.ttlMinutes) || 60, maxUses: Number(form.maxUses) || 0 },
+        }).then(function (res) {
+          ctx.toast(t('peer.link_created'), 'ok');
+          ctx.modal({
+            title: t('peer.link_title'),
+            body: '<div class="stack"><div class="field"><label>' + esc(t('peer.link')) + '</label>' +
+              '<div class="row" style="gap:8px"><input class="input mono" readonly value="' + esc(res.url) + '" data-role="link-url">' +
+              '<button class="btn small" data-copy="' + esc(res.url) + '">' + PC.icon('copy', 14) + '</button></div>' +
+              '<span class="hint">' + esc(PC.fmtDate(res.expiresAt)) + '</span></div></div>',
+          });
+          return ctx.reload();
+        });
+      },
+      duplicate: function (ctx) {
+        var peer = (ctx.state.peer || {}).peer;
+        return ctx.api('/api/peers/' + peer.id + '/duplicate', { method: 'POST', body: {} }).then(function (res) {
+          ctx.toast(t('peer.duplicated'), 'ok');
+          ctx.go('#/peers/' + res.peer.id);
+        });
+      },
+      transfer: function (ctx) {
+        var peer = (ctx.state.peer || {}).peer;
+        return ctx.api('/api/servers').then(function (data) {
+          var options = (data.servers || []).filter(function (srv) { return srv.id !== peer.serverId; });
+          if (!options.length) { ctx.toast(t('settings.tab.wg'), 'warn'); return null; }
+          ctx.modal({
+            title: t('peer.transfer_title'),
+            body: '<form data-form="doTransfer" class="stack"><div class="field"><label>' + esc(t('peer.transfer')) + '</label>' +
+              '<select class="select" name="serverId">' + options.map(function (srv) {
+                return '<option value="' + esc(srv.id) + '">' + esc(srv.iface + ' · ' + srv.name) + '</option>';
+              }).join('') + '</select></div>' +
+              '<div class="row"><div class="grow"></div><button class="btn primary" type="submit">' + esc(t('common.save')) + '</button></div></form>',
+          });
+          return null;
+        });
+      },
+      doTransfer: function (ctx, form) {
+        var peer = (ctx.state.peer || {}).peer;
+        return ctx.api('/api/peers/' + peer.id + '/transfer', { method: 'POST', body: { serverId: form.serverId } })
+          .then(function () { ctx.toast(t('peer.transferred'), 'ok'); ctx.closeModal(); return ctx.reload(); });
+      },
+      history: function (ctx) {
+        var peer = (ctx.state.peer || {}).peer;
+        return ctx.api('/api/peers/' + peer.id + '/history').then(function (data) {
+          var rows = (data.versions || []).slice().reverse().map(function (version) {
+            return '<div class="list-item"><div class="grow"><div class="title mono-sm">#' + (version.index + 1) +
+              ' · v' + version.version + '</div><div class="sub">' + esc(PC.fmtDate(version.at)) + ' · ' +
+              esc(version.hash) + '</div></div></div>';
+          }).join('');
+          ctx.modal({
+            title: t('peer.history_title'),
+            body: rows || '<div class="empty"><p>' + esc(t('common.empty')) + '</p></div>',
+          });
+          return null;
+        });
       },
       copyConfig: function (ctx, el) {
         var peer = (ctx.state.peer || {});

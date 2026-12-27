@@ -186,10 +186,13 @@
     title: function () { return t('settings.title'); },
     subtitle: function () { return t('settings.subtitle'); },
     load: function (ctx) {
-      return Promise.all([ctx.api('/api/settings'), ctx.api('/api/sessions').catch(function () { return { sessions: [] }; })])
-        .then(function (results) {
-          ctx.setState({ settings: results[0], sessions: results[1].sessions || [] });
-        });
+      return Promise.all([
+        ctx.api('/api/settings'),
+        ctx.api('/api/sessions').catch(function () { return { sessions: [] }; }),
+        ctx.api('/api/alerts').catch(function () { return { open: [] }; })
+      ]).then(function (results) {
+        ctx.setState({ settings: results[0], sessions: results[1].sessions || [], alerts: results[2] });
+      });
     },
     html: function (state) {
       var s = state.settings || {};
@@ -208,6 +211,7 @@
         ['sub', t('settings.tab.sub'), 'link'],
         ['notify', t('settings.tab.notify'), 'alert'],
         ['security', t('settings.tab.security'), 'lock'],
+        ['alerts', t('settings.tab.alerts'), 'alert'],
         ['branding', t('settings.tab.branding'), 'zap'],
         ['maintenance', t('settings.tab.maintenance'), 'database']
       ];
@@ -281,6 +285,8 @@
         '<div class="field"><label>' + esc(t('settings.session_hours')) + '</label><input class="input mono" name="sec.sessionHours" type="number" value="' + esc(sec.sessionHours || 12) + '"></div>' +
         '<div class="field"><label>' + esc(t('settings.max_failed')) + '</label><input class="input mono" name="sec.maxFailed" type="number" value="' + esc(sec.maxFailed || 8) + '"></div>' +
         '<div class="field"><label>' + esc(t('settings.lock_minutes')) + '</label><input class="input mono" name="sec.lockMinutes" type="number" value="' + esc(sec.lockMinutes || 15) + '"></div>' +
+        '<div class="field full"><label>' + esc(t('settings.allowed_cidrs')) + '</label><input class="input mono" name="sec.allowedCidrs" value="' +
+        esc((sec.allowedCidrs || []).join(', ')) + '" placeholder="1.2.3.4, 10.0.0.0/8"></div>' +
         '</div>' +
         '<div class="divider"></div>' +
         '<div class="card tight" style="background:var(--surface-2)"><div class="card-head"><h3>' + esc(t('settings.twofa')) + '</h3>' +
@@ -311,6 +317,27 @@
           : '<div class="empty" style="padding:16px"><p>' + esc(t('common.empty')) + '</p></div>') +
         '</div></div>';
 
+      var alertsCfg = s.alerts || {};
+      panels.alerts = '<div class="grid cols-3">' +
+        '<div class="field"><label>' + esc(t('settings.alerts_quota')) + '</label><input class="input mono" name="alerts.quotaPct" type="number" min="0" max="100" value="' +
+        esc(alertsCfg.quotaPct === undefined ? 90 : alertsCfg.quotaPct) + '"></div>' +
+        '<div class="field"><label>' + esc(t('settings.alerts_disk')) + '</label><input class="input mono" name="alerts.diskPct" type="number" min="0" max="100" value="' +
+        esc(alertsCfg.diskPct === undefined ? 90 : alertsCfg.diskPct) + '"></div>' +
+        '<div class="field"><label>' + esc(t('settings.alerts_offline')) + '</label><input class="input mono" name="alerts.offlineMinutes" type="number" min="0" max="1440" value="' +
+        esc(alertsCfg.offlineMinutes || 0) + '"></div>' +
+        '</div><p class="hint mt-8">' + esc(t('settings.alerts_hint')) + '</p>' +
+        '<div class="divider"></div>' +
+        '<div class="row"><div class="grow"></div>' +
+        '<button type="button" class="btn small ghost" data-action="evaluateAlerts">' + PC.icon('refresh', 14) + ' ' + esc(t('alerts.open')) + '</button>' +
+        '<button type="button" class="btn small ghost" data-action="closeAlerts">' + PC.icon('check', 14) + ' ' + esc(t('alerts.close_all')) + '</button></div>' +
+        '<div class="list mt-8">' + ((state.alerts && state.alerts.open && state.alerts.open.length)
+          ? state.alerts.open.map(function (item) {
+            return '<div class="list-item"><span class="pill warn">' + esc(item.level || 'warn') + '</span>' +
+              '<div class="grow"><div class="title">' + esc(item.text || item.key) + '</div>' +
+              '<div class="sub">' + esc(PC.relTime(item.at)) + '</div></div></div>';
+          }).join('')
+          : '<div class="empty" style="padding:14px"><p>' + esc(t('alerts.none')) + '</p></div>') + '</div>';
+
       panels.branding = '<div class="grid cols-2">' +
         '<div class="field"><label>' + esc(t('settings.brand_name')) + '</label><input class="input" name="brand.panelName" value="' + esc(brand.panelName || 'Portal') + '"></div>' +
         '<div class="field"><label>' + esc(t('settings.brand_tagline')) + '</label><input class="input" name="brand.tagline" value="' + esc(brand.tagline || '') + '"></div>' +
@@ -323,6 +350,20 @@
         '</div><div class="divider"></div>' +
         switchControl('maint.autoBackup', maint.autoBackup !== false, t('settings.backup_auto')) +
         '<p class="hint mt-8">' + esc(t('settings.backup_note')) + '</p>' +
+        '<div class="divider"></div>' +
+        switchControl('maint.mode', maint.mode === true, t('settings.maintenance_mode')) +
+        '<div class="grid cols-2 mt-16">' +
+        '<div class="field"><label>' + esc(t('settings.maintenance_notice')) + '</label><input class="input" name="maint.notice" value="' + esc(maint.notice || '') + '"></div>' +
+        '<div class="field"><label>' + esc(t('settings.updates_channel')) + '</label><select class="select" name="updates.channel">' +
+        ['stable', 'beta'].map(function (ch) {
+          var active = (s.updates && s.updates.channel || 'stable') === ch;
+          return '<option value="' + ch + '"' + (active ? ' selected' : '') + '>' + ch + '</option>';
+        }).join('') + '</select></div>' +
+        '<div class="field"><label>' + esc(t('settings.window_start')) + '</label><input class="input mono" name="maint.windowStart" placeholder="02:00" value="' + esc(maint.windowStart || '') + '"></div>' +
+        '<div class="field"><label>' + esc(t('settings.window_end')) + '</label><input class="input mono" name="maint.windowEnd" placeholder="04:00" value="' + esc(maint.windowEnd || '') + '"></div>' +
+        '</div>' +
+        switchControl('maint.monthlyReset', maint.monthlyReset === true, t('settings.monthly_reset')) +
+        switchControl('updates.auto', Boolean(s.updates && s.updates.auto), t('settings.updates_auto')) +
         '<div class="row mt-16"><a class="btn small" href="/api/system/backup">' + PC.icon('download', 14) + ' ' + esc(t('system.download_backup')) + '</a>' +
         '<button type="button" class="btn small ghost" data-action="restore">' + PC.icon('upload', 14) + ' ' + esc(t('system.restore')) + '</button></div>';
 
@@ -373,12 +414,27 @@
           security: {
             sessionHours: Number(form['sec.sessionHours']) || 12,
             maxFailed: Number(form['sec.maxFailed']) || 8,
-            lockMinutes: Number(form['sec.lockMinutes']) || 15
+            lockMinutes: Number(form['sec.lockMinutes']) || 15,
+            allowedCidrs: String(form['sec.allowedCidrs'] || '').split(/[,\s]+/).map(function (item) { return item.trim(); }).filter(Boolean)
+          },
+          alerts: {
+            quotaPct: Number(form['alerts.quotaPct']) || 0,
+            diskPct: Number(form['alerts.diskPct']) || 0,
+            offlineMinutes: Number(form['alerts.offlineMinutes']) || 0
+          },
+          updates: {
+            channel: form['updates.channel'] || 'stable',
+            auto: String(form['updates.auto']) === '1'
           },
           maintenance: {
             autoBackup: String(form['maint.autoBackup']) === '1',
             backupKeep: Number(form['maint.backupKeep']) || 7,
-            sampleSeconds: Number(form['maint.sampleSeconds']) || 60
+            sampleSeconds: Number(form['maint.sampleSeconds']) || 60,
+            mode: String(form['maint.mode']) === '1',
+            notice: form['maint.notice'],
+            monthlyReset: String(form['maint.monthlyReset']) === '1',
+            windowStart: form['maint.windowStart'],
+            windowEnd: form['maint.windowEnd']
           },
           branding: {
             panelName: form['brand.panelName'],
@@ -392,6 +448,17 @@
           if (payload.language) ctx.applyLanguage(payload.language);
           if (payload.theme) ctx.applyTheme(payload.theme);
           ctx.toast(t('settings.saved'), 'ok');
+          return ctx.reload();
+        });
+      },
+      evaluateAlerts: function (ctx) {
+        return ctx.api('/api/alerts/evaluate', { method: 'POST', body: {} }).then(function (res) {
+          ctx.toast(t('alerts.open') + ' · ' + res.open, res.open ? 'warn' : 'ok');
+          return ctx.reload();
+        });
+      },
+      closeAlerts: function (ctx) {
+        return ctx.api('/api/alerts/close', { method: 'POST', body: { all: true } }).then(function () {
           return ctx.reload();
         });
       },

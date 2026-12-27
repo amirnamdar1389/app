@@ -16,10 +16,14 @@ const httpLib = require('./lib/http');
 const apiCore = require('./lib/api-core');
 const apiAdmin = require('./lib/api-admin');
 const sub = require('./lib/sub');
+const selfservice = require('./lib/selfservice');
+const apiExtras = require('./lib/api-extras');
+const prometheus = require('./lib/prometheus');
 const openapi = require('./lib/openapi');
 const wg = require('./lib/wg');
 const svc = require('./lib/peers');
 const { createScheduler } = require('./lib/scheduler');
+const util = require('./lib/util');
 const { nowSec } = require('./lib/util');
 
 const { Router, parseUrl, clientIp, ok, fail, send, serveStatic, hash } = httpLib;
@@ -44,6 +48,7 @@ function log(...args) {
 /* ----------------------------------- routes --------------------------------- */
 apiCore.register(router, store);
 apiAdmin.register(router, store);
+apiExtras.register(router, store);
 
 router.get('/healthz', (ctx) => ok(ctx.res, { status: 'ok', uptime: nowSec() - startedAt, version: paths.version }), { auth: 'public' });
 router.get('/api/openapi.json', (ctx) => ok(ctx.res, { spec: openapi.spec(store) }), { auth: 'public' });
@@ -129,6 +134,37 @@ function csrfOk(ctx) {
   }
 }
 
+
+/** CIDR/address match used by the panel IP allowlist (IPv4 + IPv6 prefixes). */
+function ipAllowed(ip, list) {
+  const value = util.normaliseIp(ip);
+  if (value === '127.0.0.1' || value === '::1') return true; // never lock out the host itself
+  for (const entryRaw of list) {
+    const entry = String(entryRaw || '').trim();
+    if (!entry) continue;
+    if (!entry.includes('/')) {
+      if (util.normaliseIp(entry) === value) return true;
+      continue;
+    }
+    const [base, bitsRaw] = entry.split('/');
+    const bits = Number(bitsRaw);
+    if (value.includes(':')) {
+      const a = util.expandV6(value);
+      const b = util.expandV6(base);
+      if (!a || !b || !Number.isFinite(bits)) continue;
+      const aBits = a.map((h) => Number.parseInt(h, 16).toString(2).padStart(16, '0')).join('');
+      const bBits = b.map((h) => Number.parseInt(h, 16).toString(2).padStart(16, '0')).join('');
+      if (aBits.slice(0, bits) === bBits.slice(0, bits)) return true;
+    } else {
+      const parsed = util.parseCidr(entry);
+      const asInt = util.ipToInt(value);
+      if (!parsed || asInt === null) continue;
+      if (((asInt & parsed.mask) >>> 0) === parsed.base) return true;
+    }
+  }
+  return false;
+}
+
 /* --------------------------------- dispatch --------------------------------- */
 async function handleRequest(req, res) {
   const { pathname, query } = parseUrl(req);
@@ -144,6 +180,12 @@ async function handleRequest(req, res) {
       ctx._body = await httpLib.parseJsonBody(req);
       return ctx._body;
     },
+    json: (payload, status = 200) => send(res, status, JSON.stringify(payload), { 'content-type': 'application/json; charset=utf-8' }),
+    html: (markup, status = 200) => send(res, status, markup, {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-robots-tag': 'noindex',
+    }),
   };
 
   res.setHeader('referrer-policy', 'same-origin');
@@ -165,6 +207,28 @@ async function handleRequest(req, res) {
       return sub.handleSubscription(ctx, store, token);
     }
 
+    // self-service page and expiring config links
+    if (pathname.startsWith('/me/')) {
+      return selfservice.handleMe(ctx, store, pathname.split('/')[2] || '');
+    }
+    if (pathname.startsWith('/l/')) {
+      return selfservice.handleLink(ctx, store, pathname.split('/')[2] || '');
+    }
+
+    // Prometheus metrics (optional bearer token from settings.api.metricsToken)
+    if (pathname === '/metrics') {
+      const expected = (store.settings.api && store.settings.api.metricsToken) || '';
+      if (expected) {
+        const header = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        const given = header || String(req.headers['x-metrics-token'] || '');
+        if (given !== expected) return send(res, 401, 'unauthorized\n', { 'content-type': 'text/plain' });
+      }
+      return send(res, 200, prometheus.render(store, startedAt), {
+        'content-type': 'text/plain; version=0.0.4; charset=utf-8',
+        'cache-control': 'no-store',
+      });
+    }
+
     // static assets
     if (pathname.startsWith('/vendor/')) {
       return serveStatic(req, res, paths.VENDOR_DIR, pathname.replace('/vendor', ''));
@@ -175,6 +239,17 @@ async function handleRequest(req, res) {
     }
     if (pathname.startsWith('/api/')) {
       resolveAuth(ctx);
+
+      const allowlist = store.settings.security.allowedCidrs || [];
+      if (allowlist.length && !ipAllowed(ip, allowlist)) {
+        return fail(res, 403, 'ip_blocked', 'this address is not allowed to reach the panel');
+      }
+      if (store.settings.maintenance.mode && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+        const isOwnerSession = ctx.auth && ctx.auth.type === 'session';
+        if (!isOwnerSession) {
+          return fail(res, 503, 'maintenance', store.settings.maintenance.notice || 'the panel is in maintenance mode');
+        }
+      }
       let target = pathname;
       let remapped = false;
       if (pathname.startsWith('/api/v1/')) {

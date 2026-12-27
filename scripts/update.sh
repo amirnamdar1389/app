@@ -41,7 +41,41 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-[ -d "$PORTAL_PREFIX/.git" ] || die "no installation found at $PORTAL_PREFIX (is the service running as a copy?). Run the installer first."
+if [ ! -d "$PORTAL_PREFIX/.git" ]; then
+  # Installed from a tarball (no git metadata): refresh the tree from the release archive
+  if [ "${DRY_RUN:-0}" = "1" ]; then
+    info "[dry-run] would re-download ${PORTAL_REPO_URL} (ref ${TARGET_REF:-$PORTAL_BRANCH}) into ${PORTAL_PREFIX}"
+    exit 0
+  fi
+  info "no git metadata in ${PORTAL_PREFIX} — refreshing from the release archive"
+  REF_TO_USE="${TARGET_REF:-$PORTAL_BRANCH}"
+  TMP_DIR="$(mktemp -d)"
+  trap 'rm -rf "$TMP_DIR"' EXIT
+  ARCHIVE="${TMP_DIR}/portal.tar.gz"
+  if curl -fsSL --retry 3 --connect-timeout 15 -o "$ARCHIVE" \
+      "https://codeload.github.com/${PORTAL_REPO_SLUG:-amirnamdar1389/app}/tar.gz/refs/tags/${REF_TO_USE}" 2>/dev/null \
+    || curl -fsSL --retry 3 --connect-timeout 15 -o "$ARCHIVE" \
+      "https://codeload.github.com/${PORTAL_REPO_SLUG:-amirnamdar1389/app}/tar.gz/refs/heads/${REF_TO_USE}" 2>/dev/null; then
+    tar -xzf "$ARCHIVE" -C "$TMP_DIR"
+    SRC="$(find "$TMP_DIR" -maxdepth 1 -mindepth 1 -type d | head -n1)"
+    [ -f "$SRC/server.js" ] || die "downloaded archive has no server.js"
+    PREV_VERSION="$(node -p "require('${PORTAL_PREFIX}/package.json').version" 2>/dev/null || echo '?')"
+    tar -cf - -C "$SRC" --exclude=.git . | tar -xf - -C "$PORTAL_PREFIX"
+    chmod +x "$PORTAL_PREFIX/scripts/"*.sh 2>/dev/null || true
+    chmod +x "$PORTAL_PREFIX/bin/portal.js" 2>/dev/null || true
+    NEW_VERSION="$(node -p "require('${PORTAL_PREFIX}/package.json').version" 2>/dev/null || echo '?')"
+    ok "refreshed ${PORTAL_PREFIX}: v${PREV_VERSION} → v${NEW_VERSION}"
+    run systemctl restart portal-panel 2>/dev/null || systemctl restart portal-panel || true
+    if wait_health; then
+      ok "panel is healthy after the update"
+    else
+      warn "health check failed — check 'portal logs 100'"
+      exit 1
+    fi
+    exit 0
+  fi
+  die "cannot download ${REF_TO_USE} — check connectivity, or re-run the installer:\n   curl -fsSL https://raw.githubusercontent.com/${PORTAL_REPO_SLUG:-amirnamdar1389/app}/${PORTAL_BRANCH}/install.sh | sudo -E bash -s -- --domain <your-domain>"
+fi
 
 current_version() { node -p "require('${PORTAL_PREFIX}/package.json').version" 2>/dev/null || echo "0.0.0"; }
 current_commit()  { git -C "$PORTAL_PREFIX" rev-parse --short HEAD 2>/dev/null || echo "?"; }
