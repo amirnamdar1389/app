@@ -1,0 +1,31 @@
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build & test
+        run: |
+          cd backend && npm ci --no-audit --no-fund && npm test
+          cd ../frontend && npm ci --no-audit --no-fund && npm run build
+      - name: Package source bundle
+        run: |
+          mkdir -p release-bundle
+          cp -r backend frontend docs scripts docker-compose.yml Dockerfile nginx .env.example README.md release-bundle/ 2>/dev/null || true
+          rm -rf release-bundle/backend/node_modules release-bundle/frontend/node_modules release-bundle/frontend/dist release-bundle/backend/data release-bundle/backend/uploads
+          tar -czf "zirahame-${GITHUB_REF_NAME}.tar.gz" -C release-bundle .
+          sha256sum "zirahame-${GITHUB_REF_NAME}.tar.gz" > "zirahame-${GITHUB_REF_NAME}.tar.gz.sha256"
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" --title "ZIRAHAME ${GITHUB_REF_NAME}" --notes "Release ${GITHUB_REF_NAME}. Changelog: see docs/CHANGELOG.md" "zirahame-${GITHUB_REF_NAME}.tar.gz" "zirahame-${GITHUB_REF_NAME}.tar.gz.sha256"
