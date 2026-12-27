@@ -48,6 +48,7 @@ export function MessengerApp() {
 
   const [navTab, setNavTab] = useState<NavTab>("chats");
   const [folder, setFolder] = useState("all");
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const [searchQ, setSearchQ] = useState("");
 
   const [chats, setChats] = useState<Chat[]>([]);
@@ -386,6 +387,28 @@ export function MessengerApp() {
                 </button>
               ))}
               <button
+                onClick={() => setUnreadOnly((u) => !u)}
+                className={`shrink-0 rounded-full px-3 py-1 transition ${
+                  unreadOnly
+                    ? "bg-emerald-600 text-white"
+                    : "text-[var(--zirra-muted)] hover:bg-[var(--zirra-surface-2)]"
+                }`}
+              >
+                خوانده‌نشده
+              </button>
+              {chats.some((c) => c.unread_count > 0) && (
+                <button
+                  onClick={async () => {
+                    await apiFetch("/api/v1/chats/mark-all-read", { method: "POST" }).catch(() => {});
+                    setChats((prev) => prev.map((c) => ({ ...c, unread_count: 0 })));
+                  }}
+                  className="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-950/30"
+                  title="علامت‌گذاری همه به عنوان خوانده‌شده"
+                >
+                  خواندن همه
+                </button>
+              )}
+              <button
                 onClick={async () => {
                   const name = prompt("Folder name:");
                   if (!name?.trim()) return;
@@ -404,7 +427,7 @@ export function MessengerApp() {
 
             {/* Chat List */}
             <div className="flex-1 overflow-y-auto px-2 py-1.5">
-              {chats.map((chat) => {
+              {(unreadOnly ? chats.filter((c) => c.unread_count > 0) : chats).map((chat) => {
                 const isActive = activeChat?.id === chat.id;
                 return (
                   <button

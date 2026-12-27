@@ -2,9 +2,9 @@
 set -euo pipefail
 
 # ==============================================================================
-#  Zirra Chat (زیرا چت) — One-Command Production Installer (v4)
-#  Deploys Next.js + FastAPI + Node.js Realtime + PostgreSQL + Nginx + Certbot
-#  Automatic SSL for BOTH Domain & Public IPv4 • Zero Exposed App Ports
+#  Zirra Chat (زیرا چت) — One-Command Production Installer (v5)
+#  Cloudflare SSL Ready (No Certbot Needed) • HTTP 80 + HTTPS 443 Origin SAN
+#  Next.js + FastAPI + Node.js Realtime + PostgreSQL + Nginx
 # ==============================================================================
 
 REPO_URL="${REPO_URL:-https://github.com/amirnamdar1389/app.git}"
@@ -26,7 +26,7 @@ fi
 if ! command -v docker >/dev/null 2>&1; then
   echo "[+] در حال نصب Docker..."
   apt-get update -y
-  apt-get install -y curl git openssl ca-certificates cron python3
+  apt-get install -y curl git openssl ca-certificates
   curl -fsSL https://get.docker.com | sh
   systemctl enable --now docker
 fi
@@ -60,8 +60,6 @@ DOMAIN="${INPUT_DOMAIN:-localhost}"
 read -r -p "آی‌پی عمومی سرور (پیش‌فرض: ${DETECTED_IP:-خالی}): " INPUT_IP
 SERVER_IP="${INPUT_IP:-$DETECTED_IP}"
 
-read -r -p "ایمیل برای گواهی SSL در Certbot (اختیاری): " SSL_EMAIL
-
 read -r -p "شماره موبایل مالک سرویس (مثال: 09XXXXXXXXX): " INPUT_ADMIN
 if [ -z "${INPUT_ADMIN}" ]; then
   echo "[!] وارد کردن شماره مالک سرویس الزامی است."
@@ -87,7 +85,7 @@ else
   DEMO_OTP_MODE="false"
 fi
 
-# 5. Generate strong secrets safely (never stored in Git)
+# 5. Generate strong secrets safely (quoted values with spaces!)
 SECRET_KEY="$(openssl rand -base64 48 | tr -d '\n/+=' | cut -c1-64)"
 POSTGRES_PASSWORD="$(openssl rand -base64 24 | tr -d '\n/+=' | cut -c1-28)"
 
@@ -97,11 +95,10 @@ if [ -n "$SERVER_IP" ]; then
 fi
 
 cat > "$INSTALL_DIR/.env" <<EOF
-APP_NAME=Zirra Chat
-APP_NAME_FA=زیرا چت
+APP_NAME="Zirra Chat"
+APP_NAME_FA="زیرا چت"
 DOMAIN=${DOMAIN}
 SERVER_IP=${SERVER_IP}
-SSL_EMAIL=${SSL_EMAIL}
 ENV=production
 SECRET_KEY=${SECRET_KEY}
 ADMIN_PHONE=${ADMIN_PHONE}
@@ -117,6 +114,8 @@ DEMO_OTP_MODE=${DEMO_OTP_MODE}
 ALLOWED_ORIGINS=${ALLOWED}
 MAX_UPLOAD_MB=25
 RATE_LIMIT_PER_MINUTE=240
+OTP_COOLDOWN_SEC=60
+OTP_MAX_PER_HOUR=8
 ACCESS_TOKEN_EXPIRE_MINUTES=20160
 BACKEND_INTERNAL_URL=http://backend:8000
 REALTIME_URL=http://realtime:4000
@@ -124,41 +123,38 @@ REALTIME_PORT=4000
 EOF
 chmod 600 "$INSTALL_DIR/.env"
 
-# 6. Pre-render bootstrap Nginx config (avoids Docker mounting an empty directory!)
+# 6. Pre-render Cloudflare-ready Nginx config (HTTP 80 + HTTPS 443 Origin SAN)
 rm -rf "$INSTALL_DIR/deploy/nginx/zirra.conf"
-ACTIVE_FC="/etc/letsencrypt/live/zirra-active/fullchain.pem"
-ACTIVE_PK="/etc/letsencrypt/live/zirra-active/privkey.pem"
 sed \
   -e "s|__DOMAIN__|${DOMAIN}|g" \
   -e "s|__SERVER_IP_OPT__|${SERVER_IP}|g" \
-  -e "s|__DOMAIN_FULLCHAIN__|${ACTIVE_FC}|g" \
-  -e "s|__DOMAIN_PRIVKEY__|${ACTIVE_PK}|g" \
-  -e "s|__IP_FULLCHAIN__|${ACTIVE_FC}|g" \
-  -e "s|__IP_PRIVKEY__|${ACTIVE_PK}|g" \
   "$INSTALL_DIR/deploy/nginx/zirra.conf.template" > "$INSTALL_DIR/deploy/nginx/zirra.conf"
 
-# 7. Ensure firewall allows HTTP/HTTPS if ufw is active
+# 7. Ensure firewall allows 80/443 if ufw is active
 if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
   ufw allow 80/tcp >/dev/null 2>&1 || true
   ufw allow 443/tcp >/dev/null 2>&1 || true
 fi
 
 # 8. Build and launch stack
-chmod +x "$INSTALL_DIR/deploy/scripts/setup-ssl.sh" "$INSTALL_DIR/deploy/nginx/zirra-ssl-entrypoint.sh"
+chmod +x "$INSTALL_DIR/deploy/nginx/zirra-ssl-entrypoint.sh"
 echo "[+] در حال ساخت و راه‌اندازی سرویس‌های زیرا چت..."
 docker compose up -d --build
 
-# 9. Issue & apply Certbot SSL for BOTH Domain and Public IPv4
-bash "$INSTALL_DIR/deploy/scripts/setup-ssl.sh" || true
+echo "[+] بررسی سلامت سرویس‌ها..."
+sleep 4
+if curl -fsS http://127.0.0.1/health >/dev/null 2>&1; then
+  echo "[✓] Nginx HTTP (80) → Backend سالم است."
+fi
+if curl -kfsS https://127.0.0.1/health >/dev/null 2>&1; then
+  echo "[✓] Nginx HTTPS (443) → Backend سالم است."
+fi
 
 echo ""
 echo "=========================================================="
 echo " ✅ نصب زیرا چت با موفقیت کامل شد!"
-echo " 🌐 دسترسی روی دامنه: https://${DOMAIN}"
-if [ -n "$SERVER_IP" ]; then
-  echo " 🌐 دسترسی مستقیم روی IP: https://${SERVER_IP}"
-fi
-echo " 🔒 پورت‌های داخلی بسته هستند (فقط 80/443 باز پشت Nginx/SSL)"
+echo " 🌐 آدرس سایت (پشت Cloudflare SSL): https://${DOMAIN}"
+echo " 🔒 حالت پیشنهادی Cloudflare SSL/TLS: Full (یا Flexible)"
 echo " 🔄 برای آپدیت‌های بعدی: cd ${INSTALL_DIR} && sudo bash update.sh"
 echo "=========================================================="
 echo ""

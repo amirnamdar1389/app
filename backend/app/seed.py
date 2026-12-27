@@ -401,6 +401,28 @@ FEATURE_CATEGORIES = [
         ("pwa_offline_ready", "پشتیبانی نصب به عنوان اپلیکیشن (PWA)", "Installable PWA Experience"),
         ("touch_tap_highlight", "بهینه‌سازی واکنش لمسی در موبایل", "Mobile Touch Optimization"),
     ]),
+    ("v4_pro", "امکانات ویژه نسخه جدید (تیک آبی و ابزارهای حرفه‌ای)", "Pro Enhancements & Verified Badges (v4)", [
+        ("verified_blue_tick", "تیک آبی تایید هویت حساب و کانال", "Verified Blue Tick Badge"),
+        ("verified_tier_official", "نشان رسمی ویژه حساب‌های تاییدشده", "Official Verification Tier"),
+        ("verified_channel_toggle", "تایید تیک آبی مستقیم برای کانال‌ها و گروه‌ها", "Channel/Group Verify Toggle"),
+        ("unread_filter_chip", "فیلتر سریع گفتگوهای خوانده‌نشده", "Unread Chats Filter Chip"),
+        ("mark_all_read_btn", "دکمه خواندن یکجای تمام پیام‌ها", "Mark All Chats as Read"),
+        ("chat_export_json", "خروجی امن تاریخچه گفتگو (JSON)", "Safe Chat History Export"),
+        ("auto_draft_persist", "ذخیره خودکار پیش‌نویس هر گفتگو", "Per-Chat Draft Persistence"),
+        ("rich_format_toolbar", "نوار ابزار سریع قالب‌بندی متن (B / I / Code)", "Quick Formatting Toolbar"),
+        ("scroll_to_bottom_fab", "دکمه شناور پرش به آخرین پیام", "Scroll-to-Bottom FAB"),
+        ("char_word_counter", "شمارنده کاراکتر و کلمه پیام‌های طولانی", "Live Character/Word Counter"),
+        ("quick_emoji_react_bar", "نوار واکنش سریع اموجی روی پیام", "Quick Emoji Reaction Bar"),
+        ("disappear_countdown_pill", "نشان زمان باقی‌مانده پیام خودحذف‌شونده", "Disappearing Timer Pill"),
+        ("copy_check_animation", "انیمیشن تایید کپی متن و کد تایید", "Animated Copy Confirmation"),
+        ("mute_toggle_header", "بی‌صدا/باصدا کردن سریع گفتگو از هدر", "One-Tap Header Mute Toggle"),
+        ("pin_toggle_header", "سنجاق‌کردن سریع گفتگو از هدر", "One-Tap Header Pin Toggle"),
+        ("toast_feedback_system", "سیستم اعلان‌های شناور مونوکروم", "Monochrome Toast System"),
+        ("request_id_tracing", "کد پیگیری امن X-Request-ID روی درخواست‌ها", "Secure X-Request-ID Tracing"),
+        ("retry_after_countdown", "شمارنده دقیق ارسال مجدد OTP", "Synced Retry-After Countdown"),
+        ("auto_db_migrations", "مهاجرت خودکار و بدون‌خطای دیتابیس", "Zero-Downtime DB Migrations"),
+        ("cloudflare_origin_tls", "پشتیبانی کامل SSL کلودفلر بدون نیاز به Certbot", "Cloudflare Origin TLS Ready"),
+    ]),
 ]
 
 

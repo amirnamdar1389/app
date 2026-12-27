@@ -88,7 +88,6 @@ services:
     volumes:
       - ./deploy/nginx/zirra.conf:/etc/nginx/conf.d/default.conf:ro
       - zirra_uploads:/var/www/uploads:ro
-      - zirra_certbot_www:/var/www/certbot
       - zirra_certs:/etc/letsencrypt
     depends_on:
       frontend:
@@ -104,7 +103,6 @@ volumes:
   zirra_pgdata:
   zirra_uploads:
   zirra_backend_data:
-  zirra_certbot_www:
   zirra_certs:
 
 networks:

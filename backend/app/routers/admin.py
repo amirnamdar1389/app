@@ -195,6 +195,22 @@ def admin_update_user(
     return {"user": serialize_user(target, viewer=admin, include_private=True)}
 
 
+@router.patch("/api/v1/admin/chats/{chat_id}/verify")
+def admin_toggle_chat_verify(
+    chat_id: int,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    chat = db.query(Chat).filter(Chat.id == chat_id).first()
+    if not chat:
+        raise HTTPException(status_code=404, detail="چت پیدا نشد.")
+    chat.is_verified = not bool(chat.is_verified)
+    db.commit()
+    log_audit(db, admin.id, "admin_chat_verify", f"{chat_id}:{chat.is_verified}", get_client_ip(request))
+    return {"ok": True, "id": chat.id, "is_verified": bool(chat.is_verified)}
+
+
 @router.get("/api/v1/admin/chats")
 def admin_list_chats(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     rows = db.query(Chat).filter(Chat.type.in_(["group", "channel", "bot"])).order_by(desc(Chat.id)).limit(100).all()

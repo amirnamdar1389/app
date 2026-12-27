@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BarChart3,
+  Bell,
+  BellOff,
   Bookmark,
   Check,
   CheckCheck,
@@ -387,6 +389,36 @@ export function ChatWindow({
         </div>
 
         <div className="relative flex items-center gap-1">
+          <button
+            onClick={async () => {
+              await apiFetch(`/api/v1/chats/${chat.id}/prefs`, {
+                method: "PATCH",
+                body: JSON.stringify({ is_muted: !chat.is_muted }),
+              }).catch(() => {});
+              onRefreshChat();
+            }}
+            className="rounded-xl p-2 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)]"
+            title={chat.is_muted ? "فعال‌کردن اعلان" : "بی‌صدا کردن گفتگو"}
+          >
+            {chat.is_muted ? <BellOff className="h-4.5 w-4.5" /> : <Bell className="h-4.5 w-4.5" />}
+          </button>
+          <button
+            onClick={async () => {
+              const data = await apiFetch<any>(`/api/v1/chats/${chat.id}/export`).catch(() => null);
+              if (!data) return;
+              const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `zirra-chat-${chat.id}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+            className="hidden rounded-xl p-2 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)] sm:inline-flex"
+            title="خروجی تاریخچه گفتگو (JSON)"
+          >
+            <Download className="h-4.5 w-4.5" />
+          </button>
           <button
             onClick={() => setAutoDeleteMenu((v) => !v)}
             className={`rounded-xl p-2 transition hover:bg-[var(--zirra-surface-2)] ${
@@ -867,6 +899,35 @@ export function ChatWindow({
                 </button>
               ))}
             </div>
+          )}
+        </div>
+      )}
+
+      {/* Quick Rich Formatting Bar & Character Counter */}
+      {canPost && text.length > 0 && (
+        <div className="flex items-center justify-between border-t border-[var(--zirra-border)] bg-[var(--zirra-surface)] px-3 py-1 text-[11px]">
+          <div className="flex items-center gap-1">
+            {[
+              { label: "B", wrap: "**", title: "ضخیم" },
+              { label: "I", wrap: "_", title: "مورب" },
+              { label: "</>", wrap: "`", title: "کد" },
+              { label: "••", wrap: "||", title: "اسپویلر" },
+            ].map((fmt) => (
+              <button
+                key={fmt.label}
+                type="button"
+                title={fmt.title}
+                onClick={() => setText((t) => `${fmt.wrap}${t}${fmt.wrap}`)}
+                className="rounded-md border border-[var(--zirra-border)] px-2 py-0.5 font-mono text-[10px] font-bold hover:bg-[var(--zirra-surface-2)]"
+              >
+                {fmt.label}
+              </button>
+            ))}
+          </div>
+          {text.length >= 120 && (
+            <span className="font-mono text-[10px] text-[var(--zirra-muted)]">
+              {text.length.toLocaleString("fa-IR")} کاراکتر
+            </span>
           )}
         </div>
       )}
