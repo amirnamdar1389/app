@@ -1,0 +1,39 @@
+{
+  "name": "portal-wireguard-panel",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Portal — self-hosted WireGuard management panel (zero-dependency Node.js core)",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "PORTAL_DEV=1 PORTAL_DATA_DIR=./.devdata PORTAL_SIMULATE=1 node server.js",
+    "test": "node --test tests/unit.test.js tests/api.test.js tests/api-pro.test.js tests/v4.test.js",
+    "test:unit": "node --test tests/unit.test.js",
+    "test:api": "node --test tests/api.test.js",
+    "test:ui": "node --test tests/ui.test.js",
+    "doctor": "node bin/portal.js doctor",
+    "icons": "node tools/make-icons.js",
+    "test:pro": "node --test tests/api-pro.test.js"
+  },
+  "dependencies": {},
+  "keywords": [
+    "wireguard",
+    "vpn",
+    "panel",
+    "wireguard-panel",
+    "wireguard-ui",
+    "subscription",
+    "wireguard-manager",
+    "wireguard-config"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amirnamdar1389/app.git"
+  },
+  "homepage": "https://app.zirra.ir"
+}
