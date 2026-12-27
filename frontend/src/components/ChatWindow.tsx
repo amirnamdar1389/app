@@ -513,15 +513,26 @@ export function ChatWindow({
         </div>
       )}
 
-      {/* Pinned Message Strip */}
+      {/* Pinned Message Strip (Click to jump & highlight) */}
       {chat.pinned_message && (
-        <div className="flex items-center gap-2 border-b border-[var(--zirra-border)] bg-[var(--zirra-surface)]/95 px-4 py-1.5 text-xs">
+        <button
+          type="button"
+          onClick={() => {
+            const target = document.getElementById(`zirra-msg-${chat.pinned_message?.id}`);
+            if (target) {
+              target.scrollIntoView({ behavior: "smooth", block: "center" });
+              target.classList.add("ring-2", "ring-sky-500", "rounded-2xl");
+              setTimeout(() => target.classList.remove("ring-2", "ring-sky-500", "rounded-2xl"), 1800);
+            }
+          }}
+          className="flex w-full items-center gap-2 border-b border-[var(--zirra-border)] bg-[var(--zirra-surface)]/95 px-4 py-1.5 text-right text-xs transition hover:bg-[var(--zirra-surface-2)]"
+        >
           <Pin className="h-3.5 w-3.5 shrink-0 text-sky-600" />
           <div className="min-w-0 flex-1">
-            <div className="font-bold text-sky-600">پیام سنجاق‌شده</div>
+            <div className="font-bold text-sky-600">پیام سنجاق‌شده (کلیک برای پرش)</div>
             <div className="truncate text-[var(--zirra-muted)]">{chat.pinned_message.text}</div>
           </div>
-        </div>
+        </button>
       )}
 
       {/* Messages Canvas */}
@@ -550,7 +561,8 @@ export function ChatWindow({
             return (
               <div
                 key={msg.id}
-                className={`animate-bubble group flex items-end gap-2 ${isMine ? "justify-start" : "justify-end"}`}
+                id={`zirra-msg-${msg.id}`}
+                className={`animate-bubble group flex items-end gap-2 transition ${isMine ? "justify-start" : "justify-end"}`}
               >
                 {/* Peer avatar in groups */}
                 {!isMine && chat.type === "group" && (

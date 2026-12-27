@@ -434,6 +434,9 @@ FEATURE_CATEGORIES = [
         ("contacts_sync_toggle", "گزینه همگام‌سازی مخاطبین در صفحه ورود", "Contacts Sync Login Toggle"),
         ("floating_label_input", "ورودی شماره با برچسب شناور مدرن", "Floating-Label Phone Input"),
         ("sms_fallback_demo_mode", "کد نمایشی هوشمند هنگام اختلال موقت پیامک", "Resilient SMS Demo Fallback"),
+        ("standalone_fast_docker", "بیلد فوق‌سریع Standalone کم‌مصرف Docker", "Low-RAM Standalone Build"),
+        ("auto_swap_guard", "ایجاد خودکار Swap روی سرورهای کم‌حافظه", "Auto Swap Guard in Deploy"),
+        ("jump_pinned_highlight", "پرش سریع و هایلایت پیام سنجاق‌شده", "Jump-to-Pinned Highlight"),
     ]),
 ]
 

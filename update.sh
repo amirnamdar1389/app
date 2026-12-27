@@ -82,8 +82,23 @@ fi
 # Remove stale Cron Certbot renewal if installed by an older version
 rm -f /etc/cron.d/zirra-ssl-renew >/dev/null 2>&1 || true
 
-echo "[+] بازسازی و راه‌اندازی مجدد سرویس‌ها (Cloudflare SSL Ready)..."
-docker compose up -d --build --remove-orphans
+# Low-RAM VPS safeguard: ensure at least 2GB swap so Next.js build never freezes!
+MEM_MB="$(free -m | awk '/^Mem:/ {print $2}' || echo 0)"
+SWAP_MB="$(free -m | awk '/^Swap:/ {print $2}' || echo 0)"
+if [ "${MEM_MB:-0}" -gt 0 ] && [ "${MEM_MB:-0}" -lt 3500 ] && [ "${SWAP_MB:-0}" -lt 512 ]; then
+  if [ ! -f /swapfile ]; then
+    echo "[+] حافظه سرور کم است (${MEM_MB}MB). در حال ایجاد فضای Swap 2GB برای بیلد سریع و پایدار..."
+    fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
+    chmod 600 /swapfile
+    mkswap /swapfile >/dev/null 2>&1 || true
+    swapon /swapfile >/dev/null 2>&1 || true
+    grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  fi
+fi
+
+echo "[+] بازسازی و راه‌اندازی مجدد سرویس‌ها (بهینه‌شده و بدون هنگ بیلد)..."
+COMPOSE_PARALLEL_LIMIT=1 docker compose build
+docker compose up -d --remove-orphans
 
 echo "[+] بررسی سلامت سرویس Backend..."
 BACKEND_OK=0

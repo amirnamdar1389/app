@@ -136,10 +136,25 @@ if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
   ufw allow 443/tcp >/dev/null 2>&1 || true
 fi
 
+# Low-RAM VPS safeguard: ensure 2GB swap so Next.js build never freezes
+MEM_MB="$(free -m | awk '/^Mem:/ {print $2}' || echo 0)"
+SWAP_MB="$(free -m | awk '/^Swap:/ {print $2}' || echo 0)"
+if [ "${MEM_MB:-0}" -gt 0 ] && [ "${MEM_MB:-0}" -lt 3500 ] && [ "${SWAP_MB:-0}" -lt 512 ]; then
+  if [ ! -f /swapfile ]; then
+    echo "[+] در حال ایجاد Swap 2GB برای بیلد سریع و بدون هنگ..."
+    fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
+    chmod 600 /swapfile
+    mkswap /swapfile >/dev/null 2>&1 || true
+    swapon /swapfile >/dev/null 2>&1 || true
+    grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  fi
+fi
+
 # 8. Build and launch stack
 chmod +x "$INSTALL_DIR/deploy/nginx/zirra-ssl-entrypoint.sh"
 echo "[+] در حال ساخت و راه‌اندازی سرویس‌های زیرا چت..."
-docker compose up -d --build
+COMPOSE_PARALLEL_LIMIT=1 docker compose build
+docker compose up -d --remove-orphans
 
 echo "[+] بررسی سلامت سرویس‌ها..."
 sleep 4

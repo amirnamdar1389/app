@@ -71,6 +71,19 @@ export function MessengerApp() {
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState("");
   const [globalResults, setGlobalResults] = useState<any[]>([]);
+  const [isOnline, setIsOnline] = useState(true);
+
+  useEffect(() => {
+    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
 
   useEffect(() => {
     const savedLang = localStorage.getItem("zirra_lang") as LangCode | null;
@@ -294,8 +307,11 @@ export function MessengerApp() {
                   ZIRRA
                 </span>
               </div>
-              <div className="text-[10px] text-[var(--zirra-muted)]">
-                {navTab === "chats"
+              <div className="flex items-center gap-1.5 text-[10px] text-[var(--zirra-muted)]">
+                <span className={`inline-block h-1.5 w-1.5 rounded-full ${isOnline ? "bg-emerald-500" : "bg-rose-500 animate-pulse"}`} />
+                {!isOnline
+                  ? "در حال اتصال مجدد..."
+                  : navTab === "chats"
                   ? "متصل • ZirraSSE + WS"
                   : navTab === "contacts"
                   ? "مخاطبین"
