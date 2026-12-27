@@ -4,8 +4,8 @@
   "description": "پیام‌رسان مدرن، سریع و امن زیرا چت",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b192c",
-  "theme_color": "#0284c7",
+  "background_color": "#000000",
+  "theme_color": "#0a0a0a",
   "dir": "rtl",
   "lang": "fa",
   "icons": [

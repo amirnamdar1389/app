@@ -42,12 +42,31 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {})
     throw Object.assign(new Error(detail), { status: 401 });
   }
 
+  const retryAfterHeader = res.headers.get("retry-after");
+  const retryAfter = retryAfterHeader ? parseInt(retryAfterHeader, 10) : 0;
+  const reqId = res.headers.get("x-request-id") || "";
+
   const contentType = res.headers.get("content-type") || "";
-  const data = contentType.includes("application/json") ? await res.json() : await res.text();
+  let data: any = null;
+  if (contentType.includes("application/json")) {
+    data = await res.json().catch(() => null);
+  } else {
+    data = await res.text().catch(() => "");
+  }
 
   if (!res.ok) {
-    const detail = typeof data === "object" && data?.detail ? String(data.detail) : `HTTP ${res.status}`;
-    throw Object.assign(new Error(detail), { status: res.status, data });
+    let detail =
+      typeof data === "object" && data?.detail
+        ? String(data.detail)
+        : res.status === 502 || res.status === 503 || res.status === 504
+        ? "سرویس موقتاً در دسترس نیست. لطفاً چند لحظه دیگر دوباره تلاش کنید."
+        : `HTTP ${res.status}`;
+    throw Object.assign(new Error(detail), {
+      status: res.status,
+      data,
+      retryAfter: Number.isFinite(retryAfter) ? retryAfter : 0,
+      requestId: reqId,
+    });
   }
   return data as T;
 }

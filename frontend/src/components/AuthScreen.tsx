@@ -63,10 +63,13 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (user: User) 
       } else {
         setDigits(["", "", "", "", ""]);
       }
-      setCountdown(60);
+      setCountdown(res.retry_after_sec || 60);
       setStep("otp");
       setTimeout(() => otpRefs.current[0]?.focus(), 80);
     } catch (err: any) {
+      if (err?.retryAfter > 0) {
+        setCountdown(err.retryAfter);
+      }
       setError(err.message || "Error");
       triggerShake();
     } finally {

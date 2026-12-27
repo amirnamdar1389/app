@@ -2,9 +2,9 @@
 set -euo pipefail
 
 # ==============================================================================
-#  Zirra Chat (زیرا چت) — One-Command Production Installer
-#  Deploys Next.js + Python FastAPI + Node.js Realtime + PostgreSQL + Nginx
-#  Cloudflare SSL Ready • Zero Exposed Application Ports
+#  Zirra Chat (زیرا چت) — One-Command Production Installer (v4)
+#  Deploys Next.js + FastAPI + Node.js Realtime + PostgreSQL + Nginx + Certbot
+#  Automatic SSL for BOTH Domain & Public IPv4 • Zero Exposed App Ports
 # ==============================================================================
 
 REPO_URL="${REPO_URL:-https://github.com/amirnamdar1389/app.git}"
@@ -22,18 +22,20 @@ if [ "${EUID:-$(id -u)}" -ne 0 ]; then
   exit 1
 fi
 
-# 1. Install Docker & Compose if missing
+# 1. Install Docker & base tools if missing
 if ! command -v docker >/dev/null 2>&1; then
   echo "[+] در حال نصب Docker..."
   apt-get update -y
-  apt-get install -y curl git openssl ca-certificates
+  apt-get install -y curl git openssl ca-certificates cron python3
   curl -fsSL https://get.docker.com | sh
   systemctl enable --now docker
 fi
 
-if ! command -v git >/dev/null 2>&1; then
-  apt-get update -y && apt-get install -y git openssl
-fi
+for pkg in git curl openssl; do
+  if ! command -v "$pkg" >/dev/null 2>&1; then
+    apt-get update -y && apt-get install -y "$pkg"
+  fi
+done
 
 # 2. Clone or update repository
 if [ -d "$INSTALL_DIR/.git" ]; then
@@ -48,16 +50,23 @@ else
   cd "$INSTALL_DIR"
 fi
 
-# 3. Interactive Configuration Prompts
+# 3. Auto-detect server public IPv4
+DETECTED_IP="$(curl -4fsS --max-time 5 https://api.ipify.org 2>/dev/null || curl -4fsS --max-time 5 https://ifconfig.me 2>/dev/null || hostname -I | awk '{print $1}' || true)"
+
+# 4. Interactive Configuration Prompts
 read -r -p "دامنه اصلی: " INPUT_DOMAIN
 DOMAIN="${INPUT_DOMAIN:-localhost}"
 
+read -r -p "آی‌پی عمومی سرور (پیش‌فرض: ${DETECTED_IP:-خالی}): " INPUT_IP
+SERVER_IP="${INPUT_IP:-$DETECTED_IP}"
+
+read -r -p "ایمیل برای گواهی SSL در Certbot (اختیاری): " SSL_EMAIL
+
 read -r -p "شماره موبایل مالک سرویس (مثال: 09XXXXXXXXX): " INPUT_ADMIN
 if [ -z "${INPUT_ADMIN}" ]; then
-  echo "[!] وارد کردن شماره مدیر اصلی الزامی است."
+  echo "[!] وارد کردن شماره مالک سرویس الزامی است."
   exit 1
 fi
-# Normalize 09... to +989...
 ADMIN_PHONE="${INPUT_ADMIN// /}"
 if [[ "$ADMIN_PHONE" == 09* ]]; then
   ADMIN_PHONE="+98${ADMIN_PHONE:1}"
@@ -78,14 +87,21 @@ else
   DEMO_OTP_MODE="false"
 fi
 
-# 4. Generate strong secrets safely (never stored in Git)
+# 5. Generate strong secrets safely (never stored in Git)
 SECRET_KEY="$(openssl rand -base64 48 | tr -d '\n/+=' | cut -c1-64)"
 POSTGRES_PASSWORD="$(openssl rand -base64 24 | tr -d '\n/+=' | cut -c1-28)"
+
+ALLOWED="https://${DOMAIN},http://${DOMAIN}"
+if [ -n "$SERVER_IP" ]; then
+  ALLOWED="${ALLOWED},https://${SERVER_IP},http://${SERVER_IP}"
+fi
 
 cat > "$INSTALL_DIR/.env" <<EOF
 APP_NAME=Zirra Chat
 APP_NAME_FA=زیرا چت
 DOMAIN=${DOMAIN}
+SERVER_IP=${SERVER_IP}
+SSL_EMAIL=${SSL_EMAIL}
 ENV=production
 SECRET_KEY=${SECRET_KEY}
 ADMIN_PHONE=${ADMIN_PHONE}
@@ -98,7 +114,7 @@ SMS_IR_TEMPLATE_ID=${SMS_IR_TEMPLATE_ID}
 SMS_IR_PARAM_NAME=${SMS_IR_PARAM_NAME}
 SMS_IR_LINE_NUMBER=${SMS_IR_LINE_NUMBER}
 DEMO_OTP_MODE=${DEMO_OTP_MODE}
-ALLOWED_ORIGINS=https://${DOMAIN},http://${DOMAIN}
+ALLOWED_ORIGINS=${ALLOWED}
 MAX_UPLOAD_MB=25
 RATE_LIMIT_PER_MINUTE=240
 ACCESS_TOKEN_EXPIRE_MINUTES=20160
@@ -108,19 +124,42 @@ REALTIME_PORT=4000
 EOF
 chmod 600 "$INSTALL_DIR/.env"
 
-# 5. Render Nginx config without exposed app ports
-sed "s/__DOMAIN__/${DOMAIN}/g" "$INSTALL_DIR/deploy/nginx/zirra.conf.template" > "$INSTALL_DIR/deploy/nginx/zirra.conf"
+# 6. Pre-render bootstrap Nginx config (avoids Docker mounting an empty directory!)
+rm -rf "$INSTALL_DIR/deploy/nginx/zirra.conf"
+ACTIVE_FC="/etc/letsencrypt/live/zirra-active/fullchain.pem"
+ACTIVE_PK="/etc/letsencrypt/live/zirra-active/privkey.pem"
+sed \
+  -e "s|__DOMAIN__|${DOMAIN}|g" \
+  -e "s|__SERVER_IP_OPT__|${SERVER_IP}|g" \
+  -e "s|__DOMAIN_FULLCHAIN__|${ACTIVE_FC}|g" \
+  -e "s|__DOMAIN_PRIVKEY__|${ACTIVE_PK}|g" \
+  -e "s|__IP_FULLCHAIN__|${ACTIVE_FC}|g" \
+  -e "s|__IP_PRIVKEY__|${ACTIVE_PK}|g" \
+  "$INSTALL_DIR/deploy/nginx/zirra.conf.template" > "$INSTALL_DIR/deploy/nginx/zirra.conf"
 
-# 6. Build and launch stack
+# 7. Ensure firewall allows HTTP/HTTPS if ufw is active
+if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
+  ufw allow 80/tcp >/dev/null 2>&1 || true
+  ufw allow 443/tcp >/dev/null 2>&1 || true
+fi
+
+# 8. Build and launch stack
+chmod +x "$INSTALL_DIR/deploy/scripts/setup-ssl.sh" "$INSTALL_DIR/deploy/nginx/zirra-ssl-entrypoint.sh"
 echo "[+] در حال ساخت و راه‌اندازی سرویس‌های زیرا چت..."
 docker compose up -d --build
+
+# 9. Issue & apply Certbot SSL for BOTH Domain and Public IPv4
+bash "$INSTALL_DIR/deploy/scripts/setup-ssl.sh" || true
 
 echo ""
 echo "=========================================================="
 echo " ✅ نصب زیرا چت با موفقیت کامل شد!"
-echo " 🌐 آدرس سایت: https://${DOMAIN}"
-echo " 👑 شماره مدیر اصلی: ${ADMIN_PHONE}"
-echo " 🛡️ پورت‌های داخلی بسته هستند (فقط پشت Nginx/Cloudflare)"
-echo " 🔄 برای آپدیت‌های بعدی: cd ${INSTALL_DIR} && bash update.sh"
+echo " 🌐 دسترسی روی دامنه: https://${DOMAIN}"
+if [ -n "$SERVER_IP" ]; then
+  echo " 🌐 دسترسی مستقیم روی IP: https://${SERVER_IP}"
+fi
+echo " 🔒 پورت‌های داخلی بسته هستند (فقط 80/443 باز پشت Nginx/SSL)"
+echo " 🔄 برای آپدیت‌های بعدی: cd ${INSTALL_DIR} && sudo bash update.sh"
 echo "=========================================================="
 echo ""
+docker compose ps

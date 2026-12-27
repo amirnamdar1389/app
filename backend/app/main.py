@@ -1,4 +1,6 @@
+import logging
 import time
+import uuid
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 
@@ -6,14 +8,16 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 
 from .config import UPLOAD_DIR, settings
-from .database import Base, SessionLocal, engine
+from .database import Base, SessionLocal, engine, ensure_schema_migrations
 from .protocols import PROTOCOL_REGISTRY
 from .routers import admin, auth, bots, calls, chats, messages, stories, users, ws
 from .security import get_client_ip
 from .seed import run_seed
 
+logger = logging.getLogger("zirra.app")
 
 # Lightweight in-memory sliding window rate limiter
 _rate_buckets = defaultdict(deque)
@@ -22,9 +26,12 @@ _rate_buckets = defaultdict(deque)
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    ensure_schema_migrations()
     db = SessionLocal()
     try:
         run_seed(db)
+    except Exception as exc:
+        logger.warning("Seed warning: %s", type(exc).__name__)
     finally:
         db.close()
     yield
@@ -62,7 +69,17 @@ async def security_and_rate_limit(request: Request, call_next):
             return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded"})
         bucket.append(now)
 
-    response = await call_next(request)
+    req_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        logger.error("Unhandled request error ref=%s type=%s", req_id, type(exc).__name__)
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal server error.", "ref": req_id},
+            headers={"X-Request-ID": req_id},
+        )
+    response.headers["X-Request-ID"] = req_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -96,6 +113,11 @@ app.include_router(ws.router)
 
 @app.get("/health")
 def health_check():
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "degraded"})
     return {"status": "ok"}
 
 

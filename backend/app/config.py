@@ -1,6 +1,7 @@
 import os
 import secrets
 from pathlib import Path
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -35,6 +36,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "Zirra Chat"
     APP_NAME_FA: str = "زیرا چت"
     DOMAIN: str = ""
+    SERVER_IP: str = ""
     ENV: str = "development"
     SECRET_KEY: str = _load_or_create_dev_secret()
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 14  # 14 days
@@ -60,6 +62,41 @@ class Settings(BaseSettings):
 
     # Optional Node.js real-time edge gateway
     REALTIME_URL: str = ""
+
+    @field_validator(
+        "SMS_IR_TEMPLATE_ID",
+        "MAX_UPLOAD_MB",
+        "RATE_LIMIT_PER_MINUTE",
+        "ACCESS_TOKEN_EXPIRE_MINUTES",
+        "OTP_COOLDOWN_SEC",
+        "OTP_MAX_PER_HOUR",
+        mode="before",
+    )
+    @classmethod
+    def _coerce_empty_int(cls, value, info):
+        if value is None or str(value).strip() == "":
+            defaults = {
+                "SMS_IR_TEMPLATE_ID": 100000,
+                "MAX_UPLOAD_MB": 25,
+                "RATE_LIMIT_PER_MINUTE": 180,
+                "ACCESS_TOKEN_EXPIRE_MINUTES": 60 * 24 * 14,
+                "OTP_COOLDOWN_SEC": 60,
+                "OTP_MAX_PER_HOUR": 8,
+            }
+            return defaults.get(info.field_name, 0)
+        try:
+            return int(str(value).strip())
+        except ValueError:
+            return 0
+
+    @field_validator("DEMO_OTP_MODE", mode="before")
+    @classmethod
+    def _coerce_bool(cls, value):
+        if isinstance(value, bool):
+            return value
+        if value is None or str(value).strip() == "":
+            return True
+        return str(value).strip().lower() in ("1", "true", "yes", "on")
 
 
 settings = Settings()

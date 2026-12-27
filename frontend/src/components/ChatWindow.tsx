@@ -85,7 +85,21 @@ export function ChatWindow({
 
   useEffect(() => {
     setAutoDeleteSec(chat.auto_delete_sec || 0);
+    try {
+      const savedDraft = localStorage.getItem(`zirra_draft_${chat.id}`) || "";
+      setText(savedDraft);
+    } catch {}
   }, [chat.id, chat.auto_delete_sec]);
+
+  useEffect(() => {
+    try {
+      if (text.trim()) {
+        localStorage.setItem(`zirra_draft_${chat.id}`, text);
+      } else {
+        localStorage.removeItem(`zirra_draft_${chat.id}`);
+      }
+    } catch {}
+  }, [text, chat.id]);
 
   async function updateAutoDelete(sec: number) {
     setAutoDeleteMenu(false);

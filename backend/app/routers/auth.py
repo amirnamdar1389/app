@@ -64,7 +64,11 @@ def get_public_auth_config(db: Session = Depends(get_db)):
 async def request_otp(payload: OtpRequestPayload, request: Request, db: Session = Depends(get_db)):
     phone = normalize_phone(payload.phone)
     if len(phone) < 10:
-        raise HTTPException(status_code=400, detail="Invalid mobile number.")
+        raise HTTPException(status_code=400, detail="شماره موبایل معتبر نیست.")
+
+    demo_setting = db.query(SystemSetting).filter(SystemSetting.key == "demo_otp_mode").first()
+    demo_mode = (demo_setting.value == "true") if demo_setting else settings.DEMO_OTP_MODE
+    cooldown = 5 if demo_mode else max(15, settings.OTP_COOLDOWN_SEC)
 
     # Cooldown throttle (prevents SMS bombing)
     last_otp = (
@@ -73,12 +77,18 @@ async def request_otp(payload: OtpRequestPayload, request: Request, db: Session 
         .order_by(OtpCode.id.desc())
         .first()
     )
-    if last_otp:
+    if last_otp and last_otp.created_at:
         last_ts = last_otp.created_at
         if last_ts.tzinfo is None:
             last_ts = last_ts.replace(tzinfo=timezone.utc)
-        if (utcnow() - last_ts).total_seconds() < max(15, settings.OTP_COOLDOWN_SEC if not settings.DEMO_OTP_MODE else 5):
-            raise HTTPException(status_code=429, detail="Please wait before requesting another code.")
+        elapsed = (utcnow() - last_ts).total_seconds()
+        if elapsed < cooldown:
+            retry_after = max(1, int(cooldown - elapsed))
+            raise HTTPException(
+                status_code=429,
+                detail=f"لطفاً {retry_after} ثانیه صبر کنید و دوباره تلاش کنید.",
+                headers={"Retry-After": str(retry_after)},
+            )
 
     window = utcnow() - timedelta(hours=1)
     recent_count = (
@@ -87,7 +97,11 @@ async def request_otp(payload: OtpRequestPayload, request: Request, db: Session 
         .count()
     )
     if recent_count >= settings.OTP_MAX_PER_HOUR:
-        raise HTTPException(status_code=429, detail="Too many requests. Try again later.")
+        raise HTTPException(
+            status_code=429,
+            detail="تعداد درخواست کد بیش از حد مجاز است. کمی بعد تلاش کنید.",
+            headers={"Retry-After": "300"},
+        )
 
     code = generate_otp_code(5)
     otp = OtpCode(
@@ -100,16 +114,24 @@ async def request_otp(payload: OtpRequestPayload, request: Request, db: Session 
 
     sms_res = await send_otp_sms_ir(db, phone, code)
     if not sms_res.get("sent"):
-        raise HTTPException(status_code=502, detail=sms_res.get("error") or "Delivery failed.")
+        # Return HTTP 503 (never raw 502) with safe actionable detail
+        raise HTTPException(
+            status_code=503,
+            detail=sms_res.get("error") or "سرویس ارسال کد موقتاً در دسترس نیست.",
+        )
 
     # Anti-enumeration: never reveal whether the account exists or has 2FA enabled before OTP verification
     resp = {
         "ok": True,
         "expires_in_sec": 300,
+        "retry_after_sec": cooldown,
     }
     if sms_res.get("demo") and sms_res.get("demo_code"):
         resp["dev_code"] = sms_res["demo_code"]
-    log_audit(db, None, "otp_requested", "", get_client_ip(request))
+    try:
+        log_audit(db, None, "otp_requested", "", get_client_ip(request))
+    except Exception:
+        db.rollback()
     return resp
 
 
