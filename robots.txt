@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zira.example.com/sitemap.xml
