@@ -110,9 +110,15 @@ detect_prefix() {
     candidate="$(systemctl cat portal-panel 2>/dev/null | sed -n 's/.*ExecStart=.*\(\/[^ ]*\)\/server\.js.*/\1/p' | head -n1 || true)"
     if looks_like_portal "${candidate:-}"; then printf '%s' "$candidate"; return; fi
   fi
-  # running process
+  # running process (absolute path in argv)
   candidate="$(ps -eo args 2>/dev/null | sed -n 's#.*node[^ ]* \([^ ]*\)/server\.js.*#\1#p' | head -n1 || true)"
   if looks_like_portal "${candidate:-}"; then printf '%s' "$candidate"; return; fi
+  # running process started as `node server.js` → look at its working directory
+  local pid
+  for pid in $(pgrep -f 'node .*server\.js' 2>/dev/null || true); do
+    candidate="$(readlink -f "/proc/${pid}/cwd" 2>/dev/null || true)"
+    if looks_like_portal "${candidate:-}"; then printf '%s' "$candidate"; return; fi
+  done
   printf ''
 }
 
