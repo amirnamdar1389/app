@@ -4,6 +4,26 @@ All notable changes to Portal are documented here.
 Versions follow [SemVer](https://semver.org) and are tagged `vX.Y.Z` in git —
 `portal update` installs the newest tag.
 
+## v1.5.1 — 2026-12-27
+
+### Added
+- **`scripts/upgrade.sh`** — standalone repair/upgrade that works with *any*
+  installation layout (git checkout, tarball copy, custom directory):
+  auto-detects the panel through `/opt/portal`, `/usr/local/portal`, the
+  systemd unit or a running `node …/server.js`, backs the tree up, downloads
+  the requested tag/branch, replaces the files (data and config untouched),
+  records the ref in `/etc/portal/install.json`, restarts the service, waits
+  for `/api/health` and rolls back automatically if the check fails. Falls back
+  to a full install when no panel is present.
+- `scripts/update.sh` reads the installed ref from `install.json` when the tree
+  has no git metadata, so `portal update` no longer needs `--ref`.
+
+Usage:
+```bash
+curl -fsSL https://raw.githubusercontent.com/amirnamdar1389/app/main/scripts/upgrade.sh \
+  | sudo bash -s -- --ref v1.5.1
+```
+
 ## v1.5.0 — 2026-12-27
 
 ### Fixed (critical)

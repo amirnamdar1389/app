@@ -48,7 +48,13 @@ if [ ! -d "$PORTAL_PREFIX/.git" ]; then
     exit 0
   fi
   info "no git metadata in ${PORTAL_PREFIX} — refreshing from the release archive"
-  REF_TO_USE="${TARGET_REF:-$PORTAL_BRANCH}"
+  INSTALLED_REF="$(node -e '
+    try {
+      const doc = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+      if (doc.ref) process.stdout.write(String(doc.ref));
+    } catch (e) { /* ignore */ }
+  ' "${PORTAL_ETC_DIR:-/etc/portal}/install.json" 2>/dev/null || true)"
+  REF_TO_USE="${TARGET_REF:-${INSTALLED_REF:-$PORTAL_BRANCH}}"
   TMP_DIR="$(mktemp -d)"
   trap 'rm -rf "$TMP_DIR"' EXIT
   ARCHIVE="${TMP_DIR}/portal.tar.gz"

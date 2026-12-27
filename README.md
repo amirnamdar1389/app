@@ -50,7 +50,15 @@ sudo bash install.sh --domain app.zirra.ir
 ```bash
 sudo portal update            # آپدیت به آخرین نسخه (با پشتیبان‌گیری و rollback خودکار)
 sudo portal update --check    # فقط بررسی نسخهٔ جدید
-sudo portal update --ref v1.5.0
+sudo portal update --ref v1.5.1
+```
+
+اگر `portal update` خطای «no installation found» داد یا نصب از پوشهٔ غیرمعمول اجرا می‌شود، از
+اسکریپت تعمیر مستقل استفاده کنید (محل نصب را خودش پیدا می‌کند):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/amirnamdar1389/app/main/scripts/upgrade.sh \
+  | sudo bash -s -- --ref v1.5.1
 ```
 
 آپدیت **git-versioned** است: ابتدا از کد فعلی نسخهٔ پشتیبان می‌گیرد، سپس تگ جدید را checkout می‌کند،
@@ -268,7 +276,8 @@ node --test tests/ui.test.js                        # ۲ سناریوی سراس
 
 | نشانه | راه‌حل |
 |---|---|
-| دکمهٔ «بعدی» در ویزارد نصب کار نمی‌کرد | در v1.5 رفع شد؛ با `sudo portal update` به‌روزرسانی کنید |
+| دکمهٔ «بعدی» در ویزارد نصب کار نمی‌کرد | در v1.5 رفع شد؛ با `sudo portal update` یا `scripts/upgrade.sh` به‌روزرسانی کنید |
+| `portal update` → «no installation found» | `sudo bash scripts/upgrade.sh --ref v1.5.1` (محل نصب را خودکار پیدا می‌کند) |
 | `curl: (22) ... 404` هنگام نصب | فایل نصب روی شاخهٔ دیگری است؛ `PORTAL_BRANCH=<branch>` را تنظیم کنید یا شاخه را به `main` مرج کنید |
 | پنل باز نمی‌شود | `portal status` و `portal logs 100` |
 | هشدار گواهی مرورگر | گواهی self-signed است؛ `--email` بدهید و دوباره نصب کنید |

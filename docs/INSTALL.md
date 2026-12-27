@@ -48,6 +48,15 @@ git clone https://github.com/amirnamdar1389/app.git portal && cd portal
 sudo bash install.sh --domain app.zirra.ir --email you@example.com
 ```
 
+### تعمیر و آپدیت مستقل (بدون git)
+```bash
+curl -fsSL https://raw.githubusercontent.com/amirnamdar1389/app/main/scripts/upgrade.sh \
+  | sudo bash -s -- --ref v1.5.0
+```
+`scripts/upgrade.sh` مستقل است: محل نصب را پیدا می‌کند، پشتیبان می‌گیرد، فایل‌ها را جایگزین می‌کند،
+`install.json` را به‌روز می‌کند، سرویس را ری‌استارت می‌کند و در صورت خرابی rollback می‌زند.
+همچنین اگر هیچ نصبی پیدا نکند، خودش نصب‌کنندهٔ کامل را اجرا می‌کند.
+
 ### اگر دانلود با خطای 404 مواجه شد
 فایل `install.sh` همیشه باید در شاخهٔ پیش‌فرض (`main`) باشد. اگر پروژه روی شاخهٔ دیگری است:
 
