@@ -29,7 +29,9 @@ import { BottomNav, NavTab } from "./BottomNav";
 import { ActiveCallSession, CallModal } from "./CallModal";
 import { ChatWindow } from "./ChatWindow";
 import { CreateChatModal } from "./CreateModal";
+import { NewsFeed } from "./NewsFeed";
 import { ProfilePanel } from "./ProfilePanel";
+import { ProfileView } from "./ProfileView";
 import { SettingsDrawer } from "./SettingsDrawer";
 import { StoriesBar } from "./StoriesBar";
 import { Avatar, VerifiedBadge, ZirraLogo } from "./ZirraLogo";
@@ -296,7 +298,8 @@ export function MessengerApp() {
           mobileShowingChat ? "hidden md:flex" : "flex"
         }`}
       >
-        {/* Branded Top Bar */}
+        {/* Branded Top Bar (hidden on full-screen News/Profile/Settings views) */}
+        {navTab !== "news" && navTab !== "profile" && navTab !== "settings" && (
         <header className="zirra-glass flex items-center justify-between border-b border-[var(--zirra-border)] px-3.5 py-2.5">
           <div className="flex items-center gap-2.5">
             <ZirraLogo size={34} />
@@ -355,6 +358,7 @@ export function MessengerApp() {
             </button>
           </div>
         </header>
+        )}
 
         {/* TAB: CHATS */}
         {navTab === "chats" && (
@@ -406,11 +410,29 @@ export function MessengerApp() {
                 onClick={() => setUnreadOnly((u) => !u)}
                 className={`shrink-0 rounded-full px-3 py-1 transition ${
                   unreadOnly
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-[#2AABEE] text-white"
                     : "text-[var(--zirra-muted)] hover:bg-[var(--zirra-surface-2)]"
                 }`}
               >
                 خوانده‌نشده
+              </button>
+              <button
+                onClick={() => setNavTab("contacts")}
+                className="shrink-0 rounded-full px-3 py-1 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)]"
+              >
+                مخاطبین
+              </button>
+              <button
+                onClick={() => setNavTab("calls")}
+                className="shrink-0 rounded-full px-3 py-1 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)]"
+              >
+                تماس‌ها
+              </button>
+              <button
+                onClick={() => setNavTab("bots")}
+                className="shrink-0 rounded-full px-3 py-1 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)]"
+              >
+                ربات‌ساز
               </button>
               {chats.some((c) => c.unread_count > 0) && (
                 <button
@@ -442,17 +464,17 @@ export function MessengerApp() {
             </div>
 
             {/* Chat List */}
-            <div className="flex-1 overflow-y-auto px-2 py-1.5">
+            <div className="flex-1 overflow-y-auto px-2 py-1.5 pb-24 md:pb-3">
               {(unreadOnly ? chats.filter((c) => c.unread_count > 0) : chats).map((chat) => {
                 const isActive = activeChat?.id === chat.id;
                 return (
                   <button
                     key={chat.id}
                     onClick={() => selectChat(chat)}
-                    className={`mb-0.5 flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-right transition ${
+                    className={`mb-0.5 flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-right transition-all duration-200 ${
                       isActive
-                        ? "bg-gradient-to-l from-sky-500 to-sky-600 text-white shadow-md shadow-sky-500/20"
-                        : "hover:bg-[var(--zirra-surface-2)]"
+                        ? "bg-[#2AABEE] text-white shadow-md shadow-[#2AABEE]/25"
+                        : "hover:bg-[var(--zirra-surface-2)] active:scale-[0.99]"
                     }`}
                   >
                     <Avatar
@@ -537,7 +559,7 @@ export function MessengerApp() {
             {/* Floating Compose Button */}
             <button
               onClick={() => setShowCreateModal(true)}
-              className="absolute bottom-20 left-4 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-sky-500 to-indigo-600 text-white shadow-lg shadow-sky-600/35 transition hover:scale-110 active:scale-95"
+              className="fixed bottom-24 left-5 z-20 flex h-13 w-13 items-center justify-center rounded-full bg-[#2AABEE] text-white shadow-xl shadow-[#2AABEE]/40 transition hover:scale-105 hover:bg-[#229ED9] active:scale-95 md:absolute md:bottom-20 md:left-4"
               title="ایجاد گفتگوی جدید"
             >
               <MessageSquarePlus className="h-5 w-5" />
@@ -647,8 +669,39 @@ export function MessengerApp() {
           />
         )}
 
-        {/* Animated Bottom Bar */}
-        <BottomNav active={navTab} onChange={setNavTab} unreadTotal={unreadTotal} />
+        {/* TAB: NEWS FEED (inspired by Telegram-2026 screenshot #5) */}
+        {navTab === "news" && (
+          <NewsFeed
+            onOpenChannel={(chatId) => {
+              const found = chats.find((c) => c.id === chatId);
+              if (found) {
+                setNavTab("chats");
+                selectChat(found);
+              } else {
+                setFolder("channels");
+                setNavTab("chats");
+                loadChats();
+              }
+            }}
+          />
+        )}
+
+        {/* TAB: PROFILE (inspired by Telegram-2026 screenshot #2) */}
+        {navTab === "profile" && (
+          <ProfileView
+            me={me}
+            stories={stories}
+            onUserUpdated={(u) => setMe(u)}
+            onOpenSettings={() => setNavTab("settings")}
+            onCreateStory={() => {
+              setNavTab("chats");
+              setShowCreateModal(true);
+            }}
+          />
+        )}
+
+        {/* Floating Liquid-Glass Bottom Bar */}
+        <BottomNav active={navTab} onChange={setNavTab} unreadTotal={unreadTotal} me={me} />
       </aside>
 
       {/* Main Chat Pane */}

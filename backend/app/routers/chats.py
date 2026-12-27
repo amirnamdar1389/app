@@ -46,6 +46,68 @@ class CreateFolderPayload(BaseModel):
     name: str = Field(..., min_length=1, max_length=32)
 
 
+@router.get("/news/feed")
+def get_news_feed(
+    scope: str = Query("for_you"),
+    q: str = Query("", max_length=100),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return latest editorial posts from public & subscribed channels (for News tab)."""
+    my_channel_ids = {
+        row.chat_id
+        for row in db.query(ChatMember.chat_id).filter(ChatMember.user_id == user.id).all()
+    }
+    ch_query = db.query(Chat).filter(Chat.type == "channel")
+    if scope == "subscribed":
+        if not my_channel_ids:
+            return {"posts": []}
+        ch_query = ch_query.filter(Chat.id.in_(list(my_channel_ids)))
+    else:
+        if my_channel_ids:
+            ch_query = ch_query.filter((Chat.is_public.is_(True)) | (Chat.id.in_(list(my_channel_ids))))
+        else:
+            ch_query = ch_query.filter(Chat.is_public.is_(True))
+    channels = ch_query.limit(40).all()
+    if not channels:
+        return {"posts": []}
+
+    ch_map = {c.id: c for c in channels}
+    msg_q = db.query(Message).filter(
+        Message.chat_id.in_(list(ch_map.keys())),
+        Message.is_deleted.is_(False),
+        Message.type != "system",
+    )
+    if q.strip():
+        msg_q = msg_q.filter(Message.text.ilike(f"%{q.strip()}%"))
+    rows = msg_q.order_by(desc(Message.id)).limit(40).all()
+
+    posts = []
+    for m in rows:
+        ch = ch_map.get(m.chat_id)
+        if not ch:
+            continue
+        posts.append(
+            {
+                "id": m.id,
+                "chat_id": ch.id,
+                "channel_title": ch.title,
+                "channel_username": ch.username,
+                "channel_avatar_color": ch.avatar_color,
+                "channel_avatar_url": ch.avatar_url,
+                "channel_verified": bool(ch.is_verified),
+                "is_subscribed": ch.id in my_channel_ids,
+                "type": m.type,
+                "text": m.text or "",
+                "media_url": m.media_url,
+                "media_mime": m.media_mime,
+                "views_count": m.views_count or 1,
+                "created_at": m.created_at.isoformat() if m.created_at else None,
+            }
+        )
+    return {"posts": posts}
+
+
 @router.get("/folders")
 def list_custom_folders(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     rows = db.query(ChatFolder).filter(ChatFolder.user_id == user.id).order_by(ChatFolder.sort_order.asc()).all()

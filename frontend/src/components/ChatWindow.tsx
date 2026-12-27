@@ -347,29 +347,32 @@ export function ChatWindow({
 
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col bg-[var(--zirra-surface)]">
-      {/* Header */}
-      <div className="zirra-glass z-10 flex items-center justify-between border-b border-[var(--zirra-border)] px-3 py-2.5 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2.5">
+      {/* Floating Liquid-Glass Header (Telegram-2026 aesthetic) */}
+      <div className="zirra-glass z-10 flex items-center justify-between gap-2 px-3 py-2 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
           <button
             onClick={onBackMobile}
-            className="rounded-xl p-1.5 text-[var(--zirra-text)] hover:bg-[var(--zirra-surface-2)] md:hidden"
+            className="zirra-glass-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--zirra-text)] transition active:scale-95 md:hidden"
             title="بازگشت"
           >
             <ArrowRight className="h-5 w-5" />
           </button>
 
-          <button onClick={onOpenProfile} className="flex min-w-0 items-center gap-2.5 text-right transition hover:opacity-85">
+          <button
+            onClick={onOpenProfile}
+            className="zirra-glass-pill flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-1.5 pl-4 text-right transition hover:opacity-90 active:scale-[0.99]"
+          >
             <Avatar
               name={chat.title}
               url={chat.avatar_url}
               color={chat.avatar_color}
-              size={40}
+              size={38}
               online={chat.peer_online}
               secret={chat.type === "secret"}
               isBot={chat.type === "bot"}
             />
             <div className="min-w-0">
-              <div className="flex items-center gap-1 truncate text-sm font-bold">
+              <div className="flex items-center gap-1 truncate text-[13.5px] font-bold leading-tight">
                 {chat.type === "secret" && <Lock className="h-3.5 w-3.5 shrink-0 text-emerald-500" />}
                 <span className="truncate">{chat.title}</span>
                 {chat.is_verified && <VerifiedBadge size={14} />}
@@ -961,66 +964,68 @@ export function ChatWindow({
         </div>
       )}
 
-      {/* Composer */}
+      {/* Floating Liquid-Glass Composer Pill */}
       {canPost ? (
-        <form onSubmit={handleSend} className="zirra-glass flex items-center gap-2 border-t border-[var(--zirra-border)] px-3 py-2.5 sm:px-4">
-          <input ref={fileInputRef} type="file" onChange={handleFileSelect} className="hidden" />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-            className="rounded-full p-2 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)] hover:text-sky-600"
-            title="ارسال عکس یا فایل"
-          >
-            <Paperclip className="h-5 w-5" />
-          </button>
+        <form onSubmit={handleSend} className="flex items-center gap-2 bg-transparent px-3 pb-3 pt-1.5 sm:px-4">
+          <div className="zirra-glass-pill flex flex-1 items-center gap-1.5 rounded-full px-2 py-1.5">
+            <input ref={fileInputRef} type="file" onChange={handleFileSelect} className="hidden" />
+            <button
+              type="button"
+              onClick={() => setShowPicker((s) => !s)}
+              className="rounded-full p-2 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)] hover:text-[#2AABEE]"
+              title="استیکر و ایموجی"
+            >
+              <Smile className="h-5 w-5" />
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setShowPicker((s) => !s)}
-            className="rounded-full p-2 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)] hover:text-sky-600"
-            title="استیکر و ایموجی"
-          >
-            <Smile className="h-5 w-5" />
-          </button>
+            {recording ? (
+              <div className="flex flex-1 items-center justify-between rounded-full bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700">
+                <span className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-600" />
+                  در حال ضبط... 0:{String(recordSec).padStart(2, "0")}
+                </span>
+                <button
+                  type="button"
+                  onClick={stopRecording}
+                  className="flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1 text-[11px] text-white"
+                >
+                  <Square className="h-3 w-3 fill-white" /> ارسال
+                </button>
+              </div>
+            ) : (
+              <input
+                type="text"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder={uploading ? "در حال آپلود فایل..." : "پیام..."}
+                className="flex-1 bg-transparent px-1.5 py-1.5 text-sm outline-none placeholder:text-[var(--zirra-muted)]"
+              />
+            )}
 
-          {recording ? (
-            <div className="flex flex-1 items-center justify-between rounded-2xl bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700">
-              <span className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-600" />
-                در حال ضبط ویس... 0:{String(recordSec).padStart(2, "0")}
-              </span>
-              <button
-                type="button"
-                onClick={stopRecording}
-                className="flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1 text-xs text-white"
-              >
-                <Square className="h-3 w-3 fill-white" /> ارسال
-              </button>
-            </div>
-          ) : (
-            <input
-              type="text"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder={uploading ? "در حال آپلود فایل..." : "پیامی بنویسید..."}
-              className="flex-1 rounded-2xl border border-[var(--zirra-border)] bg-[var(--zirra-surface-2)] px-4 py-2.5 text-sm outline-none transition focus:border-sky-500 focus:bg-[var(--zirra-surface)]"
-            />
-          )}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="rounded-full p-2 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)] hover:text-[#2AABEE]"
+              title="ارسال عکس یا فایل"
+            >
+              <Paperclip className="h-5 w-5" />
+            </button>
+          </div>
 
           {text.trim() ? (
             <button
               type="submit"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-l from-sky-600 to-indigo-600 text-white shadow-md transition hover:scale-105"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#2AABEE] text-white shadow-lg shadow-[#2AABEE]/35 transition hover:scale-105 hover:bg-[#229ED9] active:scale-95"
               title="ارسال"
             >
-              <Send className="h-4 w-4 rotate-180" />
+              <Send className="h-4.5 w-4.5 rotate-180" />
             </button>
           ) : !recording ? (
             <button
               type="button"
               onClick={startRecording}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-500 text-white shadow-md transition hover:scale-105 hover:bg-sky-600"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#2AABEE] text-white shadow-lg shadow-[#2AABEE]/35 transition hover:scale-105 hover:bg-[#229ED9] active:scale-95"
               title="ضبط پیام صوتی"
             >
               <Mic className="h-5 w-5" />

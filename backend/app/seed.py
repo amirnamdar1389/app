@@ -437,6 +437,13 @@ FEATURE_CATEGORIES = [
         ("standalone_fast_docker", "بیلد فوق‌سریع Standalone کم‌مصرف Docker", "Low-RAM Standalone Build"),
         ("auto_swap_guard", "ایجاد خودکار Swap روی سرورهای کم‌حافظه", "Auto Swap Guard in Deploy"),
         ("jump_pinned_highlight", "پرش سریع و هایلایت پیام سنجاق‌شده", "Jump-to-Pinned Highlight"),
+        ("liquid_glass_bottom_nav", "منوی باتوم‌بار شناور شیشه‌ای انیمیشنی", "Floating Liquid-Glass BottomNav"),
+        ("news_feed_channel_tab", "تب اختصاصی اخبار و پست‌های کانال‌ها", "Editorial Channel News Feed"),
+        ("profile_hero_cards_v2", "پروفایل مدرن با کارت‌های اکشن و گرید پست‌ها", "Modern Profile Hero & Grid"),
+        ("settings_color_icon_rows", "تنظیمات دسته‌بندی‌شده با آیکون‌های رنگی", "Grouped Color-Icon Settings"),
+        ("floating_chat_header_pill", "هدر و نوار پیام شناور شیشه‌ای داخل گفتگو", "Floating Pill Header & Composer"),
+        ("quick_avatar_upload_btn", "تغییر سریع عکس پروفایل با یک کلیک", "One-Tap Profile Photo Upload"),
+        ("news_scope_switcher", "فیلتر هوشمند اخبار (برای شما / اضافه‌شده)", "Smart News Scope Switcher"),
     ]),
 ]
 
