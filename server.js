@@ -19,6 +19,8 @@ const sub = require('./lib/sub');
 const selfservice = require('./lib/selfservice');
 const apiExtras = require('./lib/api-extras');
 const apiPro = require('./lib/api-pro');
+const apiV4 = require('./lib/api-v4');
+const serviceTokens = require('./lib/service-tokens');
 const ops = require('./lib/ops');
 const prometheus = require('./lib/prometheus');
 const openapi = require('./lib/openapi');
@@ -53,6 +55,7 @@ apiCore.register(router, store);
 apiAdmin.register(router, store);
 apiExtras.register(router, store);
 apiPro.register(router, store);
+apiV4.register(router, store);
 
 router.get('/healthz', (ctx) => ok(ctx.res, { status: 'ok', uptime: nowSec() - startedAt, version: paths.version }), { auth: 'public' });
 router.get('/api/openapi.json', (ctx) => ok(ctx.res, { spec: openapi.spec(store) }), { auth: 'public' });
@@ -126,7 +129,23 @@ function requireAuth(ctx, level) {
     fail(ctx.res, 401, 'unauthorized', 'authentication required');
     return false;
   }
-  if (level === 'write' && ctx.auth.type === 'api' && !ctx.auth.key.scopes.includes('write')) {
+  if (ctx.auth.type === 'api') {
+    // v4 service tokens: capability scopes + optional single-server binding
+    const decision = serviceTokens.authorise(ctx.auth.key, ctx);
+    if (!decision.ok) {
+      fail(ctx.res, 403, 'scope_denied', decision.reason);
+      return false;
+    }
+    if (ctx.auth.key.serverId) {
+      const candidate = (ctx.params && (ctx.params.id || ctx.params.serverId)) || ctx.query.get('server') || '';
+      const isServerScoped = /^\/api\/(v1\/)?servers\//.test(ctx.pathname);
+      if (candidate && isServerScoped && !serviceTokens.serverAllowed(ctx.auth.key, candidate)) {
+        fail(ctx.res, 403, 'scope_denied', 'این توکن فقط به یک سرور مشخص دسترسی دارد');
+        return false;
+      }
+    }
+  }
+  if (level === 'write' && ctx.auth.type === 'api' && ctx.auth.key.kind !== 'service' && !ctx.auth.key.scopes.includes('write')) {
     fail(ctx.res, 403, 'forbidden', 'this API key is read-only');
     return false;
   }
@@ -290,7 +309,7 @@ async function handleRequest(req, res) {
       // assets never fall back to index.html — a missing file is a real 404
       return serveStatic(req, res, paths.WEB_DIR, pathname);
     }
-    if (pathname.startsWith('/api/')) {
+    if (pathname.startsWith('/api/') || pathname.startsWith('/tg/')) {
       resolveAuth(ctx);
 
       const allowlist = store.settings.security.allowedCidrs || [];

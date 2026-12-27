@@ -25,7 +25,7 @@ try {
 }
 
 const ROOT = path.resolve(__dirname, '..');
-const PAGES = ['#/dashboard', '#/peers', '#/servers', '#/insights', '#/settings', '#/api', '#/logs', '#/system'];
+const PAGES = ['#/dashboard', '#/peers', '#/servers', '#/insights', '#/sales', '#/settings', '#/api', '#/logs', '#/system'];
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -79,6 +79,7 @@ function loadScripts(window) {
     'web/assets/js/views-app.js',
     'web/assets/js/views-admin.js',
     'web/assets/js/views-insights.js',
+    'web/assets/js/views-v4.js',
     'web/assets/js/app.js',
   ];
   for (const file of files) {

@@ -1,8 +1,8 @@
 {
   "name": "portal-wireguard-panel",
-  "version": "3.7.1",
+  "version": "4.0.0",
   "private": true,
-  "description": "Portal \u2014 self-hosted WireGuard management panel (zero-dependency Node.js core)",
+  "description": "Portal — self-hosted WireGuard management panel (zero-dependency Node.js core)",
   "license": "MIT",
   "type": "commonjs",
   "main": "server.js",
@@ -12,7 +12,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "PORTAL_DEV=1 PORTAL_DATA_DIR=./.devdata PORTAL_SIMULATE=1 node server.js",
-    "test": "node --test tests/unit.test.js tests/api.test.js tests/api-pro.test.js",
+    "test": "node --test tests/unit.test.js tests/api.test.js tests/api-pro.test.js tests/v4.test.js",
     "test:unit": "node --test tests/unit.test.js",
     "test:api": "node --test tests/api.test.js",
     "test:ui": "node --test tests/ui.test.js",

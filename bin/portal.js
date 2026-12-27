@@ -4,6 +4,8 @@
  * `portal` — command line interface for a Portal installation.
  *
  *   portal status | start | stop | restart | logs | doctor | info
+ *   portal cert status|preflight|issue|renew   (Let's Encrypt for the panel domain)
+ *   portal bot status|pending|token            (sales bot)
  *   portal peers | passwd | backup | seed | migrate | update | uninstall
  */
 const fs = require('fs');
@@ -100,6 +102,89 @@ function loadStore() {
 }
 
 const commands = {
+
+  /* ------------------------------ certificates ----------------------------- */
+  async cert() {
+    const certbot = require(path.join(HOME, 'lib', 'certbot'));
+    const store = safeStore();
+    if (!store) fail('the panel database was not found — is Portal installed?');
+    const action = (process.argv[3] || 'status').toLowerCase();
+    const cfg = certbot.settings(store);
+    if (arg('domain')) cfg.domain = String(arg('domain'));
+    if (arg('email')) cfg.email = String(arg('email'));
+    if (arg('method')) cfg.method = String(arg('method'));
+    if (has('staging')) cfg.staging = true;
+    head(`Certificate · ${cfg.domain}`);
+    if (action === 'status') {
+      const report = await certbot.dashboard(store, { simulate: has('simulate') });
+      say(`  domain       ${report.effectiveDomain}`);
+      say(`  method       ${report.method}`);
+      say(`  certbot      ${report.detected.certbot ? report.detected.version || 'installed' : 'not installed'}`);
+      say(`  certificate  ${report.certificate.notAfter || '—'}${report.expiresInDays !== null ? ` (${report.expiresInDays} days)` : ''}`);
+      say(`  cert path    ${report.certPath}`);
+      if (report.expiresInDays !== null && report.expiresInDays < 15) warn('the certificate expires soon — run: portal cert renew');
+      return;
+    }
+    if (action === 'preflight') {
+      const check = await certbot.preflight(store, { simulate: has('simulate') });
+      for (const row of check.checks) say(`  ${row.ok ? `${C.g}✔${C.r}` : `${C.y}!${C.r}`} ${row.name.padEnd(12)} ${row.message}`);
+      if (check.blocked) warn('preflight found a blocker — fix it before issuing');
+      return;
+    }
+    if (action === 'issue' || action === 'renew') {
+      const result = action === 'issue'
+        ? await certbot.issue(store, { simulate: has('simulate') })
+        : await certbot.renew(store, { simulate: has('simulate') });
+      if (!result.ok) fail(result.message);
+      ok(result.message);
+      if (result.certPath) say(`  cert         ${result.certPath}`);
+      if (result.keyPath) say(`  key          ${result.keyPath}`);
+      say(`  ${C.d}restart the service to serve the new certificate:${C.r} sudo systemctl restart portal-panel`);
+      return;
+    }
+    fail(`unknown cert action: ${action} (status | preflight | issue | renew)`);
+  },
+
+  /* -------------------------------- sales bot ------------------------------ */
+  async bot() {
+    const sales = require(path.join(HOME, 'lib', 'sales'));
+    const store = safeStore();
+    if (!store) fail('the panel database was not found — is Portal installed?');
+    const action = (process.argv[3] || 'status').toLowerCase();
+    const cfg = sales.settings(store);
+    head('Sales bot');
+    if (action === 'status') {
+      const stats = sales.stats(store);
+      say(`  enabled      ${cfg.enabled ? `${C.g}yes${C.r}` : 'no'}`);
+      say(`  token        ${cfg.botToken ? 'configured' : `${C.y}missing${C.r} (set it in the panel → فروش و زیرساخت → فروش‌بات)`}`);
+      say(`  card         ${cfg.cardNumber || '—'} ${cfg.cardHolder ? `(${cfg.cardHolder})` : ''}`);
+      say(`  admins       ${cfg.admins.length ? cfg.admins.join(', ') : '—'}`);
+      say(`  webhook      ${cfg.webhookUrl || 'not registered'}`);
+      say(`  plans        ${sales.listPlans(store, { includeInactive: true }).length}`);
+      say(`  orders       ${stats.orders} (${stats.pending} pending)`);
+      say(`  revenue      ${stats.revenueTotal.toLocaleString('en-US')} ${stats.currency}`);
+      return;
+    }
+    if (action === 'pending') {
+      const rows = sales.pendingOrders(store);
+      if (!rows.length) return ok('no order is waiting for approval');
+      for (const order of rows) {
+        say(`  ${order.id}  ${String(order.amount).padStart(9)} ${order.currency}  ${(order.planSnapshot || {}).name || order.kind}  user ${order.userId}`);
+      }
+      say(`  ${C.d}approve from the panel or the bot: /admin → سفارش‌های در انتظار${C.r}`);
+      return;
+    }
+    if (action === 'token') {
+      const token = arg('token');
+      if (!token) fail('pass the BotFather token: portal bot token --token 123456:ABC');
+      cfg.botToken = token;
+      if (!cfg.botSecret) cfg.botSecret = require('crypto').randomBytes(16).toString('hex');
+      store.save(true);
+      ok('bot token stored — register the webhook from the panel (فروش‌بات → ثبت وبهوک)');
+      return;
+    }
+    fail(`unknown bot action: ${action} (status | pending | token)`);
+  },
   async status() {
     const info = installInfo();
     const service = serviceState();

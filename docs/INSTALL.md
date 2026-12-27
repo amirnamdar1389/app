@@ -2,6 +2,62 @@
 
 <div dir="rtl">
 
+## گواهی SSL برای app.zirra.ir (بدون پروکسی Cloudflare)
+
+نسخهٔ ۴.۰ گواهی را همیشه برای **دامنهٔ پنل** می‌گیرد (`app.zirra.ir`)، نه یک مقدار
+جدا. اگر قبلاً ابر نارنجی Cloudflare روشن بوده، آن را روی **DNS only** بگذارید؛
+HTTP-01 باید مستقیم به پورت ۸۰ همین سرور برسد.
+
+```bash
+sudo apt-get install -y certbot
+sudo portal cert preflight         # رکورد A، پورت ۸۰، نصب certbot، تشخیص Cloudflare
+sudo portal cert issue --email admin@zirra.ir
+sudo systemctl restart portal-panel
+```
+
+اگر پورت ۸۰ را نمی‌توانید باز کنید، از DNS-01 استفاده کنید (نیازی به پروکسی نیست):
+
+```bash
+sudo apt-get install -y python3-certbot-dns-cloudflare
+sudo install -m 600 /dev/null /etc/letsencrypt/cloudflare.ini
+printf 'dns_cloudflare_api_token = %s\n' '<TOKEN>' | sudo tee /etc/letsencrypt/cloudflare.ini
+sudo portal cert issue --method dns --domain app.zirra.ir --email admin@zirra.ir
+```
+
+تمدید خودکار روزانه:
+
+```bash
+echo '17 3 * * * certbot renew --quiet --deploy-hook "systemctl reload portal-panel"' | sudo tee /etc/cron.d/portal-cert
+```
+
+## اتصال یک سرور wg-easy
+
+```bash
+# 1) تست اتصال
+curl -s -X POST https://app.zirra.ir/api/servers/test-wgeasy \
+  -H "authorization: Bearer pt_..." -H 'content-type: application/json' \
+  -d '{"wgeasy":{"url":"https://wg.example.com","token":"<API Token>","insecure":true}}'
+
+# 2) افزودن سرور (اعتبارسنجی قبل از ذخیره انجام می‌شود)
+curl -s -X POST https://app.zirra.ir/api/servers \
+  -H "authorization: Bearer pt_..." -H 'content-type: application/json' \
+  -d '{"name":"Remote-EU","backend":"wgeasy","iface":"wg-remote","listenPort":51821,
+       "wgeasy":{"url":"https://wg.example.com","token":"<API Token>","insecure":true}}'
+
+# 3) ایمپورت کلاینت‌های موجود
+curl -s -X POST https://app.zirra.ir/api/servers/<id>/wgeasy/import \
+  -H "authorization: Bearer pt_..."
+```
+
+## فروش‌بات
+
+```bash
+sudo portal bot token --token 123456:ABC-DEF...
+sudo portal bot status
+```
+سپس در پنل: **فروش و زیرساخت → فروش‌بات** → شماره کارت و ادمین‌ها → «ثبت وبهوک».
+راهنمای کامل: [`SALES-BOT.md`](SALES-BOT.md).
+
 ## ۱. پیش‌نیازها
 
 ### سرور

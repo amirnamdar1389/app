@@ -223,6 +223,67 @@ GET    /api/changelog
 همهٔ این مسیرها با پیشوند `/api/v1/...` هم در دسترس‌اند
 (`/api/v1/insights`, `/api/v1/selfcheck`, `/api/v1/backups`, `/api/v1/templates`, `/api/v1/security`).
 
+## اندپوینت‌های نسخهٔ ۴.۰
+
+### توکن‌های تخصصی
+`GET /api/tokens` · `POST /api/tokens` · `POST /api/tokens/:id/rotate` · `DELETE /api/tokens/:id`
+
+```json
+{ "name": "billing", "scopes": ["sales:read", "sales:write"], "expiresInDays": 90 }
+```
+
+دسترسی‌ها: `servers:read|write`, `peers:read|write`, `sales:read|write`, `certbot:read|write`,
+`metrics:read`, `backup:write`, `sub:read`, `*`. توکن فقط یک‌بار در پاسخ `POST` برمی‌گردد
+و به‌صورت هش ذخیره می‌شود. توکن محدود به یک سرور: `{"serverId":"srv_..."}`.
+خطای دسترسی: `403 scope_denied`.
+
+### فروش
+| متد | مسیر | توضیح |
+|---|---|---|
+| GET | `/api/sales/overview` | تنظیمات، آمار، پلن‌ها، سفارش‌ها، مشتریان |
+| GET/POST | `/api/sales/plans` | فهرست و ساخت پلن (`name`, `days`, `quota`, `price`) |
+| PATCH/DELETE | `/api/sales/plans/:id` | ویرایش/حذف پلن |
+| GET/POST | `/api/sales/orders` | فهرست (با `?status=pending`) و ساخت سفارش |
+| POST | `/api/sales/orders/:id/approve` | تأیید + ساخت سرویس + تحویل کانفیگ |
+| POST | `/api/sales/orders/:id/reject` | رد با `{"reason":"..."}` |
+| GET | `/api/sales/customers` | مشتریان |
+| POST | `/api/sales/customers/:id/block` | بلاک/آنبلاک |
+| GET/POST | `/api/sales/coupons` | کد تخفیف |
+| PATCH | `/api/sales/settings` | توکن ربات، کارت، ادمین‌ها، آزمایشی |
+| POST | `/api/sales/bot/test` | تست توکن ربات |
+| POST | `/api/sales/bot/webhook` | ثبت وبهوک روی آدرس عمومی پنل |
+| POST | `/tg/<secret>` | وبهوک تلگرام (عمومی) |
+
+### بک‌اند wg-easy
+| متد | مسیر | توضیح |
+|---|---|---|
+| POST | `/api/servers/test-wgeasy` | تست اتصال (`url`, `token`/`password`, `insecure`) |
+| POST | `/api/servers` | با `backend:"wgeasy"`؛ اتصال قبل از ذخیره بررسی می‌شود |
+| PATCH | `/api/servers/:id` | چرخش توکن/رمز wg-easy |
+| POST | `/api/servers/:id/wgeasy/import` | ایمپورت کلاینت‌های موجود (idempotent) |
+
+اگر نمونهٔ wg-easy در دسترس نباشد: `422 wgeasy_unreachable`؛ اگر عملیات کلاینت شکست
+بخورد: `502 wgeasy_failed` و رکورد پنل رول‌بک می‌شود.
+
+### گواهی SSL
+`GET /api/certbot` · `GET /api/certbot/preflight?domain=app.zirra.ir` ·
+`POST /api/certbot/issue` · `POST /api/certbot/renew` · `PATCH /api/certbot` ·
+`GET /api/certbot/schedule`
+
+```json
+{ "domain": "app.zirra.ir", "email": "admin@zirra.ir", "method": "http",
+  "dnsProvider": "cloudflare", "credentialsFile": "/etc/letsencrypt/cloudflare.ini",
+  "webroot": "/var/www/html", "staging": false, "port": 0 }
+```
+
+`method` یکی از `http` (HTTP-01 روی پورت ۸۰)، `dns` (DNS-01) یا `selfsigned`.
+`port: 0` یعنی TLS هم‌شمارهٔ پورت WireGuard. پاسخ پیش‌بررسی شامل `checks[]` و
+`warnings[]` فارسی است؛ خطای صدور با کد `certbot_failed` یا `preflight_failed` و
+پیام قابل‌اجرا برمی‌گردد.
+
+### آینهٔ نسخه‌دار
+`GET /api/v4/status` → نسخه، سرورها و بک‌اند، آمار فروش، دامنهٔ گواهی و تعداد توکن فعال.
+
 ## کدهای خطا
 
 | کد | HTTP | معنی |
@@ -235,6 +296,13 @@ GET    /api/changelog
 | `weak_password` | 422 | رمز با سیاست امنیتی نمی‌خواند |
 | `confirm_required` | 428 | بازگردانی بکاپ نیاز به `confirm` صریح دارد |
 | `locked` | 423 | آدرس/حساب موقتاً قفل شده است |
+| `scope_denied` | 403 | توکن تخصصی این دسترسی را ندارد |
+| `wgeasy_unreachable` | 422/502 | نمونهٔ wg-easy در دسترس نیست |
+| `wgeasy_failed` | 502 | عملیات روی wg-easy شکست خورد (رول‌بک شد) |
+| `invalid_bot_token` | 422 | توکن BotFather پذیرفته نشد |
+| `preflight_failed` | 502 | پیش‌بررسی مانع صدور گواهی را پیدا کرد |
+| `certbot_failed` | 502 | certbot نتوانست گواهی صادر کند (پیام فارسی) |
+| `no_public_url` | 409 | آدرس عمومی پنل برای وبهوک تنظیم نشده است |
 | `rate_limited` | 429 | تعداد درخواست زیاد |
 | `internal_error` | 500 | خطای غیرمنتظره |
 
