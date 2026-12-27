@@ -89,7 +89,7 @@ async def security_and_rate_limit(request: Request, call_next):
     try:
         response = await call_next(request)
     except Exception as exc:
-        logger.error("Unhandled request error ref=%s type=%s", req_id, type(exc).__name__)
+        logger.exception("Unhandled request error ref=%s path=%s type=%s", req_id, path, type(exc).__name__)
         return JSONResponse(
             status_code=500,
             content={"detail": "Internal server error.", "ref": req_id},

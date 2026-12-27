@@ -429,6 +429,11 @@ FEATURE_CATEGORIES = [
         ("pg_deadlock_free_migrate", "مهاجرت امن و بدون قفل PostgreSQL", "Deadlock-Free PG Migrations"),
         ("ipv4_safe_nginx", "سازگاری کامل Nginx روی سرورهای IPv4", "IPv4-Safe Nginx Binding"),
         ("pg_sequence_autosync", "همگام‌سازی خودکار دنباله ID در PostgreSQL", "Auto PG Sequence Sync"),
+        ("iran_only_phone_lock", "قفل ورود فقط برای شماره‌های ایران (+98)", "Iran-Only (+98) Auth Lock"),
+        ("telegram_tactile_keypad", "صفحه‌کلید عددی لمسی سبک تلگرام", "Tactile Built-In Auth Keypad"),
+        ("contacts_sync_toggle", "گزینه همگام‌سازی مخاطبین در صفحه ورود", "Contacts Sync Login Toggle"),
+        ("floating_label_input", "ورودی شماره با برچسب شناور مدرن", "Floating-Label Phone Input"),
+        ("sms_fallback_demo_mode", "کد نمایشی هوشمند هنگام اختلال موقت پیامک", "Resilient SMS Demo Fallback"),
     ]),
 ]
 

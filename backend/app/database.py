@@ -83,10 +83,32 @@ def ensure_schema_migrations() -> None:
 
 
 def sync_postgres_sequences() -> None:
-    """Keep PostgreSQL SERIAL sequences aligned after explicit-ID seeding."""
+    """Keep PostgreSQL SERIAL sequences aligned across all tables after seeding/migrations."""
     if is_sqlite:
         return
-    for table in ("users", "chats", "messages", "feature_flags", "bots", "ads", "stories"):
+    tables = (
+        "users",
+        "user_sessions",
+        "otp_codes",
+        "contacts",
+        "chats",
+        "chat_members",
+        "messages",
+        "chat_folders",
+        "message_reactions",
+        "polls",
+        "poll_options",
+        "poll_votes",
+        "stories",
+        "story_views",
+        "bots",
+        "bot_updates",
+        "ads",
+        "reports",
+        "call_logs",
+        "audit_logs",
+    )
+    for table in tables:
         try:
             with engine.begin() as conn:
                 conn.execute(
