@@ -55,8 +55,11 @@ echo -e "${NC}"
 if [[ "${EUID}" -ne 0 ]]; then
     if command -v sudo >/dev/null 2>&1; then
         echo -e "${YELLOW}⚠️ در حال ارتقاء دسترسی به root با sudo...${NC}"
+        TMP_INSTALLER="$(mktemp /tmp/vpnbot_install.XXXXXX.sh)"
+        cat "$0" > "$TMP_INSTALLER"
+        chmod +x "$TMP_INSTALLER"
         exec sudo REPO_URL="$REPO_URL" REPO_BRANCH="$REPO_BRANCH" INSTALL_DIR="$INSTALL_DIR" \
-            bash "$0" --token "$BOT_TOKEN_ARG" --owner "$OWNER_ID_ARG" --proxy "$PROXY_ARG"
+            bash "$TMP_INSTALLER" --token "$BOT_TOKEN_ARG" --owner "$OWNER_ID_ARG" --proxy "$PROXY_ARG"
     else
         echo -e "${RED}❌ لطفاً این دستور را با کاربر root اجرا کنید.${NC}"
         exit 1
