@@ -9,7 +9,9 @@
 #   * backs the tree up, downloads the release archive and copies it over
 #   * keeps /var/lib/portal (database), /etc/portal (config, TLS) untouched
 #   * restarts the service, waits for /api/health and rolls back on failure
-#   * falls back to a full install when no panel is found at all
+#   * NEVER re-installs on its own — if no installation is found it stops and
+#     tells you what to do (a silent reinstall is what made the setup wizard
+#     reappear after an upgrade). Pass --fresh to allow a first-time install.
 set -Eeuo pipefail
 
 REPO_SLUG="${PORTAL_REPO_SLUG:-amirnamdar1389/app}"
@@ -20,6 +22,8 @@ DOMAIN="${PORTAL_DOMAIN:-}"
 DRY_RUN=0
 ASSUME_YES=0
 BACKUP_DIR="${PORTAL_BACKUP_DIR:-/var/backups/portal}"
+CONFIG_DIR="${PORTAL_CONFIGDIR:-/etc/portal}"
+ALLOW_FRESH=0
 
 C_RESET=$'\033[0m'; C_BOLD=$'\033[1m'; C_DIM=$'\033[2m'
 C_RED=$'\033[31m'; C_GREEN=$'\033[32m'; C_YELLOW=$'\033[33m'; C_BLUE=$'\033[36m'
@@ -50,6 +54,8 @@ Usage: sudo bash upgrade.sh [options]
   --prefix <dir>     panel directory                     (default: auto-detect)
   --domain <host>    domain, only used by the fresh-install fallback
   --backup-dir <dir> where the pre-upgrade archive goes   (default: ${BACKUP_DIR})
+  --config-dir <dir> config directory                    (default: ${CONFIG_DIR})
+  --fresh            install from scratch when nothing is found (default: refuse)
   --yes              non-interactive
   --dry-run          print the plan, change nothing
   -h, --help         this help
@@ -67,6 +73,9 @@ while [ "$#" -gt 0 ]; do
     --domain) DOMAIN="${2:-}"; shift 2 ;;
     --domain=*) DOMAIN="${1#*=}"; shift ;;
     --backup-dir) BACKUP_DIR="${2:-}"; shift 2 ;;
+    --config-dir) CONFIG_DIR="${2:-}"; shift 2 ;;
+    --config-dir=*) CONFIG_DIR="${1#*=}"; shift ;;
+    --fresh) ALLOW_FRESH=1; shift ;;
     --yes|-y) ASSUME_YES=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -132,7 +141,7 @@ detect_prefix() {
 }
 
 PREFIX="$(detect_prefix)"
-install_json="${PORTAL_CONFIGDIR:-/etc/portal}/install.json"
+install_json="${CONFIG_DIR}/install.json"
 [ -r "$install_json" ] || install_json=""
 
 INSTALLED_REF=""
@@ -175,6 +184,20 @@ download_archive() { # download_archive <ref> <dest>
 
 if [ -z "$PREFIX" ]; then
   step "No existing installation found"
+  if [ "$ALLOW_FRESH" != "1" ]; then
+    warn "nothing that looks like a Portal install was found — refusing to re-install"
+    say ""
+    say "  This is deliberate: a silent reinstall would replace your config and"
+    say "  bring the first-run wizard back. Point the script at the real folder:"
+    say ""
+    say "    ${C_BOLD}sudo bash upgrade.sh --prefix /path/to/portal${C_RESET}"
+    say ""
+    say "  Find it with:  ${C_DIM}systemctl cat portal-panel | grep -E 'ExecStart|WorkingDirectory'${C_RESET}"
+    say "                 ${C_DIM}pgrep -af 'node .*server.js'${C_RESET}"
+    say ""
+    say "  To install Portal for the first time on this host add ${C_BOLD}--fresh${C_RESET}."
+    exit 2
+  fi
   [ -n "$REF" ] || REF="main"
   if [ "$DRY_RUN" = "1" ]; then
     info "[dry-run] would install ${REF} from ${REPO_URL} into /opt/portal (full installer)"
@@ -220,6 +243,11 @@ BACKUP_FILE="$BACKUP_DIR/portal-upgrade-${STAMP}.tar.gz"
 run tar --exclude=.git --exclude=node_modules --exclude=.data --exclude=.devdata \
   --exclude='*.log' -czf "$BACKUP_FILE" -C "$PREFIX" .
 [ "$DRY_RUN" = "1" ] || ok "backup → ${BACKUP_FILE}"
+CONFIG_BACKUP="${BACKUP_FILE%.tar.gz}-etc.tar.gz"
+if [ -d "$CONFIG_DIR" ]; then
+  run tar -czf "$CONFIG_BACKUP" -C "$(dirname "$CONFIG_DIR")" "$(basename "$CONFIG_DIR")"
+  [ "$DRY_RUN" = "1" ] || ok "config backup → ${CONFIG_BACKUP}"
+fi
 
 # ---------------------------------------------------------------- download -----
 step "Downloading ${REF}"
@@ -347,6 +375,39 @@ if [ "$RESTARTED" = "1" ]; then
       warn "rollback applied but the panel is still unhealthy — check the logs"
     fi
     exit 1
+  fi
+fi
+
+# ----------------------------------------------------- state / wizard guard ----
+DATA_DIR_CHECK="$(json_get "$install_json" dataDir)"
+[ -n "$DATA_DIR_CHECK" ] || DATA_DIR_CHECK="${PORTAL_DATA_DIR:-/var/lib/portal}"
+if [ "$DRY_RUN" != "1" ]; then
+  step "Checking that the installation state survived"
+  if [ -f "${DATA_DIR_CHECK}/portal.json" ]; then
+    OWNER_STATE="$(node -e '
+      try {
+        const doc = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+        process.stdout.write(doc && doc.owner ? "owner:" + (doc.owner.name || "set") : "no-owner");
+      } catch (e) { process.stdout.write("unreadable"); }
+    ' "${DATA_DIR_CHECK}/portal.json" 2>/dev/null || echo unreadable)"
+    case "$OWNER_STATE" in
+      owner:*) ok "state intact in ${DATA_DIR_CHECK} (${OWNER_STATE#owner:})" ;;
+      no-owner)
+        warn "the database in ${DATA_DIR_CHECK} has NO owner account — the setup wizard will appear"
+        warn "restore your backup: cp ${DATA_DIR_CHECK}/portal.json /root/portal-before-upgrade.json before retrying"
+        ;;
+      *) warn "cannot read ${DATA_DIR_CHECK}/portal.json — check permissions of the data directory" ;;
+    esac
+  else
+    warn "no database found at ${DATA_DIR_CHECK}/portal.json"
+    warn "if your data lives elsewhere, set PORTAL_DATA_DIR in the systemd unit and re-run"
+  fi
+  if [ "$RESTARTED" = "1" ]; then
+    SETUP_REQUIRED="$(curl -ksS -m 5 "http://127.0.0.1:$(json_get "$install_json" panelPort || echo 443)/api/health" 2>/dev/null | sed -n 's/.*"setupRequired":\(true\|false\).*/\1/p' || true)"
+    if [ "$SETUP_REQUIRED" = "true" ]; then
+      warn "the running panel reports setupRequired=true — the wizard would show again"
+      warn "that happens when the service uses a different data directory; the old state is safe in the backup"
+    fi
   fi
 fi
 

@@ -159,11 +159,13 @@
         '<h2>' + esc(t('setup.title')) + '</h2><p class="lead">' + esc(t('setup.subtitle')) + '</p>' +
         '<div class="steps mt-24">' + stepItem(1, 'setup.step1') + '<div class="step-line"></div>' +
         stepItem(2, 'setup.step2') + '<div class="step-line"></div>' + stepItem(3, 'setup.step3') + '</div>' +
-        '<form data-form="setupStep" data-step="' + step + '" class="stack fade-in">' + body +
+        '<form data-form="setupStep" data-step="' + step + '" class="stack fade-in" novalidate>' +
+        '<div class="setup-error" id="setup-error" role="alert" style="display:' + (data.error ? 'block' : 'none') + '">' +
+        esc(data.error || '') + '</div>' + body +
         '<div class="row mt-8">' +
         (step > 1 ? '<button type="button" class="btn ghost" data-action="setupBack">' + PC.icon('back', 16) + ' ' + esc(t('common.back')) + '</button>' : '') +
         '<div class="grow"></div>' +
-        '<button class="btn primary" type="submit">' + (step === 3
+        '<button class="btn primary" type="submit" id="setup-next">' + (step === 3
           ? PC.icon('check', 16) + ' ' + esc(t('setup.finish'))
           : esc(t('common.next')) + ' ' + PC.icon('chevron', 16)) + '</button>' +
         '</div></form></div></main></div>';
@@ -174,21 +176,52 @@
         var step = Number(el.getAttribute('data-step')) || 1;
         var data = ctx.state.setup || (ctx.state.setup = {});
         Object.keys(form).forEach(function (key) { data[key] = form[key]; });
+        data.ipv6 = data.ipv6 === true || data.ipv6 === 'on' || data.ipv6 === undefined;
+        data.error = '';
+
+        // own validation instead of the browser bubbles (which can be invisible
+        // and made the Next button look dead)
+        var fail = function (message) {
+          data.error = message;
+          ctx.setState({ setup: data });
+          ctx.toast(message, 'warn');
+          var banner = document.getElementById('setup-error');
+          if (banner) {
+            banner.textContent = message;
+            banner.style.display = 'block';
+            banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          var next = document.getElementById('setup-next');
+          if (next) { next.disabled = false; next.removeAttribute('aria-busy'); }
+          return null;
+        };
+
         if (step === 1) {
-          if (!data.name) { ctx.toast(t('error.validation'), 'warn'); return null; }
-          if (String(data.password || '').length < 8) { ctx.toast(t('setup.password_weak'), 'warn'); return null; }
-          if (data.password !== data.password2) { ctx.toast(t('setup.password_mismatch'), 'warn'); return null; }
+          if (!String(data.name || '').trim()) return fail(t('setup.err_name'));
+          if (String(data.password || '').length < 8) return fail(t('setup.password_weak'));
+          if (data.password !== data.password2) return fail(t('setup.password_mismatch'));
+          if (String(data.email || '').trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email).trim())) {
+            return fail(t('setup.err_email'));
+          }
+          if (!String(data.domain || '').trim()) return fail(t('setup.err_domain'));
           data.step = 2;
           ctx.setState({ setup: data });
           return null;
         }
         if (step === 2) {
+          var listen = Number(data.listenPort);
+          var panel = Number(data.panelPort);
+          var mtu = Number(data.mtu);
+          if (!(listen >= 1 && listen <= 65535)) return fail(t('setup.err_port'));
+          if (!(panel >= 1 && panel <= 65535)) return fail(t('setup.err_port'));
+          if (!(mtu >= 576 && mtu <= 9000)) return fail(t('setup.err_mtu'));
           data.step = 3;
           data.extraPorts = String(data.extraPorts || '');
-          data.ipv6 = data.ipv6 === true || data.ipv6 === 'on' || data.ipv6 === undefined;
           ctx.setState({ setup: data });
           return null;
         }
+        var button = document.getElementById('setup-next');
+        if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
         var payload = {
           name: data.name,
           email: data.email,
@@ -210,6 +243,11 @@
           ctx.toast(t('setup.done_title'), 'ok');
           ctx.setState({ boot: Object.assign({}, ctx.state.boot, { setupRequired: false }), setup: null, twoFactor: false });
           return ctx.reboot();
+        }, function (err) {
+          if (button) { button.disabled = false; button.removeAttribute('aria-busy'); }
+          data.error = (err && err.message) || t('error.generic');
+          ctx.setState({ setup: data });
+          throw err;
         });
       },
       setupBack: function (ctx) {

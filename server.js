@@ -18,6 +18,8 @@ const apiAdmin = require('./lib/api-admin');
 const sub = require('./lib/sub');
 const selfservice = require('./lib/selfservice');
 const apiExtras = require('./lib/api-extras');
+const apiPro = require('./lib/api-pro');
+const ops = require('./lib/ops');
 const prometheus = require('./lib/prometheus');
 const openapi = require('./lib/openapi');
 const wg = require('./lib/wg');
@@ -31,6 +33,7 @@ const { Router, parseUrl, clientIp, ok, fail, send, serveStatic, hash } = httpLi
 const store = getStore();
 const router = new Router();
 const startedAt = nowSec();
+const bootStamp = Date.now();
 
 /* ---------------------------------- logging --------------------------------- */
 const logFile = path.join(paths.LOG_DIR, 'portal.log');
@@ -49,6 +52,7 @@ function log(...args) {
 apiCore.register(router, store);
 apiAdmin.register(router, store);
 apiExtras.register(router, store);
+apiPro.register(router, store);
 
 router.get('/healthz', (ctx) => ok(ctx.res, { status: 'ok', uptime: nowSec() - startedAt, version: paths.version }), { auth: 'public' });
 router.get('/api/openapi.json', (ctx) => ok(ctx.res, { spec: openapi.spec(store) }), { auth: 'public' });
@@ -69,6 +73,15 @@ const V1_MAP = {
   '/api/v1/system': '/api/system',
   '/api/v1/subs': '/api/v1/subscriptions',
   '/api/v1/subscriptions': '/api/v1/subscriptions',
+  // v3.7 surface
+  '/api/v1/insights': '/api/reports/overview',
+  '/api/v1/reports/top': '/api/reports/top',
+  '/api/v1/reports/revenue': '/api/reports/revenue',
+  '/api/v1/selfcheck': '/api/system/selfcheck',
+  '/api/v1/runtime': '/api/system/runtime',
+  '/api/v1/backups': '/api/backups',
+  '/api/v1/templates': '/api/templates',
+  '/api/v1/security': '/api/security/policy',
 };
 
 function mapV1(pathname) {
@@ -84,6 +97,10 @@ function resolveAuth(ctx) {
   const token = cookies[auth.COOKIE];
   if (token) {
     const session = auth.readSession(store, token);
+    if (session && ops.sessionIdleExpired(store, session.session)) {
+      auth.destroySession(store, session.session.sid);
+      return;
+    }
     if (session) {
       ctx.auth = { type: 'session', session: session.session };
       ctx.csrfToken = auth.sign(`csrf:${session.session.sid}`);
@@ -166,9 +183,22 @@ function ipAllowed(ip, list) {
 }
 
 /* --------------------------------- dispatch --------------------------------- */
+/**
+ * Every HTML page gets the running version stamped into it, so upgrading the
+ * panel invalidates cached JS/CSS immediately (this is what caused the
+ * "Next button does nothing" wizard bug after an upgrade).
+ */
+function injectVersion(html, pathname) {
+  if (!/\.html$|\/$/.test(pathname) && pathname !== '/index.html') return html;
+  return String(html)
+    .replace(/__PORTAL_VERSION__/g, paths.version)
+    .replace(/__PORTAL_BUILD__/g, String(Number(process.env.PORTAL_BUILD_TS) || bootStamp));
+}
+
 async function handleRequest(req, res) {
+  const started = Date.now();
   const { pathname, query } = parseUrl(req);
-  const ip = clientIp(req);
+  const ip = ops.clientIp(req, store.settings.security.trustedProxies || []) || clientIp(req);
   const method = (req.method || 'GET').toUpperCase();
   const secure = Boolean(req.socket.encrypted) || String(req.headers['x-forwarded-proto'] || '') === 'https';
 
@@ -190,6 +220,24 @@ async function handleRequest(req, res) {
 
   res.setHeader('referrer-policy', 'same-origin');
   res.setHeader('x-frame-options', 'SAMEORIGIN');
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('permissions-policy', 'geolocation=(), microphone=(), camera=()');
+  if (store.settings.security.hsts !== false && secure) {
+    res.setHeader('strict-transport-security', 'max-age=31536000; includeSubDomains');
+  }
+  if (store.settings.security.csp !== false) {
+    res.setHeader('content-security-policy', [
+      "default-src 'self'",
+      "img-src 'self' data: blob:",
+      "style-src 'self' 'unsafe-inline'",
+      "script-src 'self'",
+      "font-src 'self'",
+      "connect-src 'self'",
+      "frame-ancestors 'self'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join('; '));
+  }
 
   try {
     // CORS for the public API (API key clients only — cookies are never cross-origin here)
@@ -227,6 +275,11 @@ async function handleRequest(req, res) {
         'content-type': 'text/plain; version=0.0.4; charset=utf-8',
         'cache-control': 'no-store',
       });
+    }
+
+    // the OpenAPI document is also served at the conventional root path
+    if (pathname === '/openapi.json') {
+      return httpLib.sendJson(res, 200, openapi.spec(store));
     }
 
     // static assets
@@ -279,12 +332,22 @@ async function handleRequest(req, res) {
       return send(res, 405, 'method not allowed', { 'content-type': 'text/plain' });
     }
     const hasExtension = /\.[a-z0-9]{1,8}$/i.test(pathname);
-    return serveStatic(req, res, paths.WEB_DIR, pathname, { spa: !hasExtension });
+    return serveStatic(req, res, paths.WEB_DIR, pathname, { spa: !hasExtension, transform: injectVersion });
   } catch (err) {
     const status = err.statusCode || 500;
-    if (status >= 500) log('ERROR', `${method} ${pathname}`, err.stack || err.message);
+    if (status >= 500) {
+      log('ERROR', `${method} ${pathname}`, err.stack || err.message);
+      ops.recordError({ path: pathname, method, message: err.message, stack: err.stack });
+    }
     if (!res.writableEnded) fail(res, status, status === 500 ? 'internal_error' : 'bad_request', err.message || 'unexpected error');
     return null;
+  } finally {
+    try {
+      ops.recordRequest({
+        method, path: pathname, status: res.statusCode || 0, ms: Date.now() - started,
+        ip, kind: pathname.startsWith('/api/') ? 'api' : 'web',
+      });
+    } catch { /* telemetry must never break a request */ }
   }
 }
 
@@ -373,6 +436,7 @@ async function main() {
 
   const scheduler = createScheduler(store);
   scheduler.start();
+  ops.startLagSampler();
 
   const shutdown = (signal) => {
     log('shutdown', `${signal} received`);
@@ -382,8 +446,14 @@ async function main() {
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
-  process.on('unhandledRejection', (reason) => log('ERROR', 'unhandledRejection', String(reason)));
-  process.on('uncaughtException', (err) => log('ERROR', 'uncaughtException', err.stack || err.message));
+  process.on('unhandledRejection', (reason) => {
+    log('ERROR', 'unhandledRejection', String(reason));
+    ops.recordError({ path: 'process', method: 'PROMISE', message: String(reason), stack: (reason && reason.stack) || '' });
+  });
+  process.on('uncaughtException', (err) => {
+    log('ERROR', 'uncaughtException', err.stack || err.message);
+    ops.recordError({ path: 'process', method: 'THROW', message: err.message, stack: err.stack });
+  });
 
   // export for tests
   main.server = server;

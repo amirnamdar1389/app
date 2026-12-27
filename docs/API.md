@@ -152,6 +152,77 @@ profile-update-interval: 24
 رویدادها: `peerCreated`, `peerDisabled`, `quotaExceeded`, `expiringSoon`, `expired`, `serverDown`,
 `updateAvailable`.
 
+## اندپوینت‌های نسخهٔ ۳.۷.۱
+
+### پایش
+```
+GET    /api/system/runtime            # حافظه، lag، load، دیسک، شمارندهٔ درخواست
+GET    /api/system/requests?limit=100
+GET    /api/system/slow?window=3600
+GET    /api/system/errors
+POST   /api/system/errors/clear
+GET    /metrics                        # +11 متریک جدید (process/business)
+```
+
+### خودترمیمی و بکاپ
+```
+GET    /api/system/selfcheck[?download=1]
+POST   /api/system/repair
+GET    /api/backups
+POST   /api/backups                   # { "note": "before upgrade" }
+GET    /api/backups/:name             # دانلود JSON
+DELETE /api/backups/:name
+POST   /api/backups/restore           # { "name": "...", "confirm": "RESTORE" }
+GET    /api/export/dr-kit             # ZIP: state + peer configs + README
+POST   /api/system/sweep              # اجرای فوری کنترل حجم/انقضا
+```
+
+### گزارش‌ها
+```
+GET    /api/reports/overview
+GET    /api/reports/top?window=1h|24h|7d|30d
+GET    /api/reports/revenue
+GET    /api/reports/expiring?days=7
+GET    /api/reports/digest
+GET    /api/peers/:id/forecast
+PATCH  /api/peers/:id/billing         # { price, currency, cycle, paidUntil }
+```
+
+### کاربران
+```
+GET|POST        /api/templates
+PATCH|DELETE    /api/templates/:id
+POST            /api/peers/from-template   # { templateId, name, email }
+GET|POST        /api/reservations
+DELETE          /api/reservations/:id
+POST            /api/peers/bulk-tag        # { ids, addTags, removeTags }
+POST            /api/import/wgconf         # { text, serverId? }
+```
+
+### امنیت و اعلان
+```
+GET|PATCH /api/security/policy
+GET       /api/security/locks
+POST      /api/security/locks/clear        # {} یا { kind, value }
+POST      /api/audit/purge                 # { keep: 200 }
+GET|POST  /api/notify/channels
+PATCH|DELETE /api/notify/channels/:id
+POST      /api/notify/channels/:id/test
+GET       /api/audit?action=&actor=&from=&to=
+```
+
+### UX
+```
+GET    /api/search?q=text
+GET|POST /api/views
+DELETE /api/views/:id
+GET|PATCH /api/me/layout
+GET    /api/changelog
+```
+
+همهٔ این مسیرها با پیشوند `/api/v1/...` هم در دسترس‌اند
+(`/api/v1/insights`, `/api/v1/selfcheck`, `/api/v1/backups`, `/api/v1/templates`, `/api/v1/security`).
+
 ## کدهای خطا
 
 | کد | HTTP | معنی |
@@ -161,6 +232,9 @@ profile-update-interval: 24
 | `not_found` | 404 | منبع وجود ندارد |
 | `in_use` | 409 | اینترفیس دارای کاربر است |
 | `validation_error` | 422 | دادهٔ ورودی نامعتبر |
+| `weak_password` | 422 | رمز با سیاست امنیتی نمی‌خواند |
+| `confirm_required` | 428 | بازگردانی بکاپ نیاز به `confirm` صریح دارد |
+| `locked` | 423 | آدرس/حساب موقتاً قفل شده است |
 | `rate_limited` | 429 | تعداد درخواست زیاد |
 | `internal_error` | 500 | خطای غیرمنتظره |
 

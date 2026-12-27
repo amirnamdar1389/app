@@ -205,6 +205,7 @@
     { pattern: /^#\/api$/, name: 'api' },
     { pattern: /^#\/logs$/, name: 'logs' },
     { pattern: /^#\/system$/, name: 'system' },
+    { pattern: /^#\/insights$/, name: 'insights' },
     { pattern: /^#\/login$/, name: 'login' },
     { pattern: /^#\/setup$/, name: 'setup' }
   ];
@@ -234,6 +235,7 @@
     { name: 'peers', href: '#/peers', icon: 'users', label: 'nav.peers', group: 'main' },
     { name: 'servers', href: '#/servers', icon: 'server', label: 'nav.servers', group: 'main' },
     { name: 'system', href: '#/system', icon: 'system', label: 'nav.system', group: 'main' },
+    { name: 'insights', href: '#/insights', icon: 'activity', label: 'nav.insights', group: 'main' },
     { name: 'settings', href: '#/settings', icon: 'settings', label: 'nav.settings', group: 'platform' },
     { name: 'api', href: '#/api', icon: 'api', label: 'nav.api', group: 'platform' },
     { name: 'logs', href: '#/logs', icon: 'logs', label: 'nav.logs', group: 'platform' }

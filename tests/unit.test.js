@@ -7,6 +7,8 @@ const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
 const util = require('../lib/util');
+const ops = require('../lib/ops');
+const apiPro = require('../lib/api-pro');
 const wgcrypto = require('../lib/wgcrypto');
 const qr = require('../lib/qr');
 const zip = require('../lib/zip');
@@ -259,4 +261,55 @@ test('CDN and private address detection drives proxy trust', () => {
   assert.equal(http.clientIp(req('104.16.1.1', { 'cf-connecting-ip': '198.51.100.7', 'x-forwarded-for': '198.51.100.7' })), '198.51.100.7');
   // local reverse proxy is trusted
   assert.equal(http.clientIp(req('127.0.0.1', { 'x-forwarded-for': '198.51.100.9, 10.0.0.1' })), '198.51.100.9');
+});
+
+test('password policy rejects weak, common and short secrets', () => {
+  const store = { settings: { security: { passwordMin: 12, requireStrong: true, requireClasses: 3 } } };
+  assert.equal(ops.checkPassword(store, 'short').ok, false);
+  assert.equal(ops.checkPassword(store, 'alllowercase').ok, false, 'one class is not enough');
+  assert.equal(ops.checkPassword(store, 'portal123456').ok, false, 'common words are refused');
+  assert.equal(ops.checkPassword(store, 'published-Access-2026').ok, true);
+  assert.ok(ops.score('published-Access-2026') >= 3);
+
+  const relaxed = { settings: { security: { passwordMin: 8, requireStrong: false, requireClasses: 1 } } };
+  assert.equal(ops.checkPassword(relaxed, 'plainwords').ok, true);
+});
+
+test('idle session expiry only kicks in when a timeout is configured', () => {
+  const store = { settings: { security: { idleMinutes: 10 } } };
+  const old = { lastSeen: Math.floor(Date.now() / 1000) - 3600 };
+  const fresh = { lastSeen: Math.floor(Date.now() / 1000) - 5 };
+  assert.equal(ops.sessionIdleExpired(store, old), true);
+  assert.equal(ops.sessionIdleExpired(store, fresh), false);
+  assert.equal(ops.sessionIdleExpired({ settings: { security: { idleMinutes: 0 } } }, old), false);
+});
+
+test('trusted proxies are honoured, everything else is ignored', () => {
+  const req = (remote, headers) => ({ socket: { remoteAddress: remote }, headers });
+  assert.equal(ops.clientIp(req('203.0.113.5', { 'x-forwarded-for': '1.2.3.4' }), []), '203.0.113.5');
+  assert.equal(ops.clientIp(req('203.0.113.5', { 'x-forwarded-for': '1.2.3.4' }), ['10.0.0.1']), '203.0.113.5');
+  assert.equal(ops.clientIp(req('10.0.0.1', { 'x-forwarded-for': '198.51.100.9, 10.0.0.1' }), ['10.0.0.1']), '198.51.100.9');
+  assert.equal(ops.clientIp(req('::ffff:198.51.100.4', {}), []), '198.51.100.4');
+});
+
+test('wg0.conf parser reads every [Peer] block', () => {
+  const parsed = apiPro.parseWgConf([
+    '[Interface]',
+    'Address = 10.0.0.1/24',
+    '[Peer]',
+    '# laptop',
+    'PublicKey = AAA=',
+    'AllowedIPs = 10.0.0.2/32, fd00::2/128',
+    'Endpoint = 203.0.113.7:51820',
+    'PersistentKeepalive = 25',
+    '[Peer]',
+    'PublicKey = BBB=',
+  ].join('\n'));
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].publicKey, 'AAA=');
+  assert.equal(parsed[0].name, 'laptop');
+  assert.equal(parsed[0].persistentKeepalive, 25);
+  assert.ok(parsed[0].allowedIps.includes('fd00::2'));
+  assert.equal(parsed[1].publicKey, 'BBB=');
+  assert.equal(apiPro.parseWgConf('garbage').length, 0);
 });

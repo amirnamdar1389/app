@@ -16,6 +16,7 @@ REF=""
 NO_TLS=0
 FORCE=0
 ASSUME_YES=0
+UPGRADE_ONLY=0
 NODE_MAJOR_MIN=20
 
 usage() {
@@ -34,6 +35,7 @@ Usage: sudo bash install.sh [options]
   --yes                non-interactive, accept defaults
   --force              continue even if preflight checks warn
   --dry-run            print the plan without changing the system
+  --upgrade            only refresh the code of an existing install (no re-setup)
   -h, --help           this help
 
 After install:  https://<domain>/   ·   portal doctor   ·   portal update
@@ -58,12 +60,53 @@ while [ "$#" -gt 0 ]; do
     --yes|-y) ASSUME_YES=1; shift ;;
     --force) FORCE=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
+    --upgrade) UPGRADE_ONLY=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown option: $1 (try --help)" ;;
   esac
 done
 
 trap 'err "installer failed on line $LINENO"' ERR
+
+# ------------------------------------------- existing installation guard ------
+# Re-running the installer must never resurrect the first-run wizard: if a live
+# database with an owner account exists anywhere, adopt that data directory
+# instead of starting a fresh one.
+if [ "$DRY_RUN" != "1" ]; then
+  EXISTING_DB=""
+  for candidate in \
+      "${PORTAL_DATA_DIR}" \
+      "$(node -p "try{require('${PORTAL_ETC_DIR}/install.json').dataDir}catch(e){''}" 2>/dev/null || true)" \
+      /var/lib/portal \
+      "${PORTAL_PREFIX}/.data" \
+      "$(pwd)/.data" \
+      /root/portal/.data; do
+    [ -n "$candidate" ] || continue
+    if [ -f "${candidate}/portal.json" ] && node -e '
+        try { const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); process.exit(d && d.owner ? 0 : 1); }
+        catch (e) { process.exit(1); }' "${candidate}/portal.json" 2>/dev/null; then
+      EXISTING_DB="${candidate}"
+      break
+    fi
+  done
+
+  if [ -n "$EXISTING_DB" ]; then
+    if [ "$EXISTING_DB" != "$PORTAL_DATA_DIR" ]; then
+      warn "found an initialised panel in ${EXISTING_DB} — keeping that data directory"
+      warn "instead of ${PORTAL_DATA_DIR} (this is what prevents the setup wizard from coming back)"
+      PORTAL_DATA_DIR="$EXISTING_DB"
+    else
+      ok "existing installation detected (${PORTAL_DATA_DIR}) — the owner account is preserved"
+    fi
+  fi
+fi
+
+if [ "$UPGRADE_ONLY" = "1" ]; then
+  info "update-only mode — handing over to scripts/upgrade.sh"
+  upgrade_args=(--prefix "$PORTAL_PREFIX")
+  [ -n "$REF" ] && upgrade_args+=(--ref "$REF")
+  exec bash "${SCRIPT_DIR}/upgrade.sh" "${upgrade_args[@]}"
+fi
 
 # ---------------------------------------------------------------- preflight ---
 banner

@@ -790,6 +790,20 @@ html[data-theme='light'] .code { background: #0d1524; color: #dbe4ff; }
 .usage-row { display: grid; gap: 5px; min-width: 130px; }
 .usage-row .top { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-mute); }
 .usage-row .top b { color: var(--text); font-weight: 600; }
+/* first-run wizard inline error (validation never blocks silently) */
+.setup-error {
+  display: none;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm, 10px);
+  border: 1px solid rgba(244, 63, 94, 0.32);
+  background: rgba(244, 63, 94, 0.12);
+  color: #ff97a6;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.setup-error:not(:empty) { display: block; }
+
 .banner {
   display: flex;
   align-items: center;

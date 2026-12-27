@@ -4,6 +4,62 @@ All notable changes to Portal are documented here.
 Versions follow [SemVer](https://semver.org) and are tagged `vX.Y.Z` in git —
 `portal update` installs the newest tag.
 
+## v3.7.1 — 2026-12-27
+
+### Fixed (why the panel asked for setup again / why "Next" did nothing)
+- **An upgrade can no longer reinstall by accident.** `scripts/upgrade.sh` used to
+  fall back to a full install when it could not find the panel; that is exactly
+  what replaced the config and brought the wizard back. It now stops with
+  instructions and only installs when `--fresh` is passed.
+- **The wizard never reappears because of a data-directory mix-up.** The
+  installer now adopts an existing `portal.json` (the one that has an owner
+  account) instead of pointing the service at an empty `/var/lib/portal`, and
+  the upgrade script compares `install.json` with the live data dir, then asks
+  `/api/health` whether `setupRequired` is still true.
+- **`Next` in the first-run wizard cannot silently fail any more.** The form is
+  `novalidate`, validation runs in the view with an inline red banner, the button
+  shows a busy state, and the API refuses setup when an owner already exists.
+- **Stale JavaScript after an upgrade** was the other cause of "the button does
+  nothing": `index.html` now loads every asset as `…js?v=<version>` (injected by
+  the server) and code/markup is served `no-cache` while media stays cacheable.
+- `portal doctor` gained `state` and `install.json` checks that spell out the
+  owner account and any data-directory mismatch.
+
+### Added — 58 new capabilities
+- **Observability:** `/api/system/runtime` (memory, event-loop lag, load, disk),
+  request ring buffer + `/api/system/requests`, `/api/system/slow`,
+  error capture + `/api/system/errors` (+ clear), Prometheus now exports 11 more
+  metrics, `/api/health` reports owner/schema/dataWritable/templates/channels.
+- **Self-healing:** `/api/system/selfcheck` (13 checks) with JSON download,
+  `/api/system/repair` (directories, session secret, install.json, expired
+  sessions, orphan peers, migrations), snapshots (`/api/backups` create/list/
+  download/delete), restore with explicit `{"confirm":"RESTORE"}` + automatic
+  safety snapshot, and a disaster-recovery ZIP (`/api/export/dr-kit`).
+- **Reports:** top talkers (1h/24h/7d/30d), revenue per billing cycle,
+  per-peer billing fields, expiring report, daily digest, usage forecast,
+  manual enforcement sweep and an aggregate `/api/reports/overview`.
+- **Peers:** templates (CRUD + create-from-template), IP reservations,
+  bulk tagging, `wg0.conf` import that preserves public keys/PSKs and never
+  pretends to know a private key, imported-peer flag.
+- **Security:** password policy (length, character classes, common-password
+  blocklist) enforced on setup and password change, persistent lock registry
+  that survives restarts, locks API (list/clear/unlock), idle-session timeout,
+  trusted proxies (real client IP behind nginx/Cloudflare), CSP and HSTS
+  toggles, enforced two-factor (cannot be disabled while the policy is on),
+  audit log filters and retention purge.
+- **Notifications:** webhook / Telegram / Discord / Slack channels with
+  per-event subscriptions, delivery status, test button and HMAC-signed
+  webhooks (`x-portal-signature`).
+- **UX/API:** a new **Insights** page (overview, traffic, security, backups,
+  templates, channels), global search API, saved peer views, dashboard layout,
+  changelog viewer, `v1` aliases for the new endpoints, versioned asset URLs.
+
+### Changed
+- Schema 4: `templates`, `reservations`, `notifyChannels`, `savedViews`,
+  `security.locks` and the new security settings are migrated automatically.
+- `install.sh --upgrade` runs the code refresh only; `upgrade.sh --config-dir`
+  chooses which config directory is snapshotted.
+
 ## v1.5.2 — 2026-12-27
 
 ### Changed

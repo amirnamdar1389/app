@@ -48,6 +48,16 @@ git clone https://github.com/amirnamdar1389/app.git portal && cd portal
 sudo bash install.sh --domain app.zirra.ir --email you@example.com
 ```
 
+### ارتقای امن (بدون بازگشت ویزارد)
+از نسخهٔ ۳.۷.۱ اسکریپت آپدیت **هرگز** خودش نصب کامل انجام نمی‌دهد: اگر نصبی پیدا نکند
+با کد خطای ۲ متوقف می‌شود و مسیر را می‌پرسد. همچنین پس از آپدیت:
+- بکاپ کد **و** `/etc/portal` گرفته می‌شود،
+- `install.json` با دایرکتوری دادهٔ واقعی مقایسه می‌شود،
+- مالک بودن دیتابیس و `setupRequired` از `/api/health` بررسی می‌شود.
+
+`scripts/install.sh` هم اگر یک `portal.json` دارای مالک پیدا کند، همان دایرکتوری داده را
+می‌پذیرد (وگرنه سرویس روی `/var/lib/portal` خالی بالا می‌آمد و ویزارد برمی‌گشت).
+
 ### تعمیر و آپدیت مستقل (بدون git)
 ```bash
 curl -fsSL https://raw.githubusercontent.com/amirnamdar1389/app/main/scripts/upgrade.sh \
