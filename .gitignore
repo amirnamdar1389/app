@@ -1,0 +1,21 @@
+# Byte-compiled / caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Runtime data, secrets, backups & logs
+.env
+data/*.db
+data/*.db-shm
+data/*.db-wal
+backups/
+logs/
+*.log
