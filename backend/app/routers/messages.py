@@ -1,6 +1,7 @@
 import json
 import re
 import secrets
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import List, Optional
 
@@ -26,7 +27,7 @@ from ..models import (
 )
 from ..protocols import build_shield_envelope, dispatch_bot_webhook
 from ..realtime_hub import hub
-from ..security import get_current_user, sanitize_text
+from ..security import get_current_user, sanitize_text, verify_upload_magic_bytes
 from ..serializers import serialize_message
 
 router = APIRouter(prefix="/api/v1/messages", tags=["messages"])
@@ -51,6 +52,7 @@ class SendMessagePayload(BaseModel):
     sticker_id: Optional[str] = None
     reply_to_id: Optional[int] = None
     is_silent: bool = False
+    scheduled_for: Optional[str] = None
     # Poll fields
     poll_question: Optional[str] = None
     poll_options: Optional[List[str]] = None
@@ -84,6 +86,39 @@ def _verify_member(db: Session, chat_id: int, user: User) -> tuple[Chat, Optiona
     return chat, mem
 
 
+@router.get("/search")
+def global_search_messages(
+    q: str = Query(..., min_length=1, max_length=80),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    my_chat_ids = [
+        m.chat_id for m in db.query(ChatMember).filter(ChatMember.user_id == user.id).all()
+    ]
+    if not my_chat_ids:
+        return {"results": []}
+    now = utcnow()
+    rows = (
+        db.query(Message)
+        .filter(
+            Message.chat_id.in_(my_chat_ids),
+            Message.is_deleted.is_(False),
+            Message.text.ilike(f"%{q.strip()}%"),
+            (Message.expires_at.is_(None) | (Message.expires_at > now)),
+        )
+        .order_by(desc(Message.id))
+        .limit(40)
+        .all()
+    )
+    out = []
+    for m in rows:
+        data = serialize_message(db, m, user.id)
+        chat = db.query(Chat).filter(Chat.id == m.chat_id).first()
+        data["chat_title"] = chat.title if chat else ""
+        out.append(data)
+    return {"results": out}
+
+
 @router.get("/chat/{chat_id}")
 def list_messages(
     chat_id: int,
@@ -93,7 +128,11 @@ def list_messages(
     db: Session = Depends(get_db),
 ):
     chat, mem = _verify_member(db, chat_id, user)
-    query = db.query(Message).filter(Message.chat_id == chat_id)
+    now = utcnow()
+    query = db.query(Message).filter(
+        Message.chat_id == chat_id,
+        (Message.expires_at.is_(None) | (Message.expires_at > now)),
+    )
     if q.strip():
         query = query.filter(Message.text.ilike(f"%{q.strip()}%"), Message.is_deleted.is_(False))
     rows = query.order_by(desc(Message.id)).limit(limit).all()
@@ -124,6 +163,8 @@ async def upload_media(
     max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
     if len(content) > max_bytes:
         raise HTTPException(status_code=400, detail=f"حجم فایل بیشتر از {settings.MAX_UPLOAD_MB} مگابایت است.")
+    if not verify_upload_magic_bytes(ext, content):
+        raise HTTPException(status_code=400, detail="محتوای فایل با پسوند آن مطابقت ندارد.")
 
     safe_name = f"{secrets.token_hex(12)}{ext}"
     (UPLOAD_DIR / safe_name).write_bytes(content)
@@ -167,6 +208,13 @@ async def send_message(
             verification_brand = "Zirra Security"
 
     enc_meta = build_shield_envelope(chat.id, text or payload.type) if chat.type == "secret" else None
+    expires_at = utcnow() + timedelta(seconds=chat.auto_delete_sec) if (chat.auto_delete_sec and chat.auto_delete_sec > 0) else None
+    scheduled_dt = None
+    if payload.scheduled_for:
+        try:
+            scheduled_dt = datetime.fromisoformat(payload.scheduled_for.replace("Z", "+00:00"))
+        except ValueError:
+            scheduled_dt = None
 
     msg = Message(
         chat_id=chat.id,
@@ -185,6 +233,8 @@ async def send_message(
         reply_to_id=payload.reply_to_id,
         is_silent=payload.is_silent,
         encryption_meta=enc_meta,
+        expires_at=expires_at,
+        scheduled_for=scheduled_dt,
     )
     db.add(msg)
     db.flush()

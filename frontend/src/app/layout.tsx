@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "زیرا چت — Zirra Chat",
-  description: "پیام‌رسان مدرن، سریع و امن زیرا چت | zirra.ir",
+  description: "پیام‌رسان مدرن، سریع و امن زیرا چت",
   manifest: "/manifest.json",
   icons: {
     icon: [
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0284c7",
+  themeColor: "#0a0a0a",
   width: "device-width",
   initialScale: 1,
 };
@@ -28,7 +28,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fa" dir="rtl" suppressHydrationWarning>
-      <body className="antialiased selection:bg-sky-200 selection:text-slate-900">
+      <body className="antialiased selection:bg-neutral-900 selection:text-white">
         {children}
       </body>
     </html>

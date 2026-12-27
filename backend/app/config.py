@@ -34,27 +34,31 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "Zirra Chat"
     APP_NAME_FA: str = "زیرا چت"
-    DOMAIN: str = "zirra.ir"
+    DOMAIN: str = ""
     ENV: str = "development"
     SECRET_KEY: str = _load_or_create_dev_secret()
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 14  # 14 days
     DATABASE_URL: str = f"sqlite:///{DATA_DIR / 'zirra.db'}"
 
-    # Primary Admin phone number (normalized +98...)
+    # Loaded strictly from environment variable (never exposed publicly)
     ADMIN_PHONE: str = "+989120000000"
 
-    # sms.ir Verify API v2 credentials
+    # sms.ir RESTful API v1 (latest official spec)
     SMS_IR_API_KEY: str = ""
     SMS_IR_TEMPLATE_ID: int = 100000
-    SMS_IR_VERIFY_URL: str = "https://api.sms.ir/v1/send/verify"
+    SMS_IR_PARAM_NAME: str = "CODE"
+    SMS_IR_LINE_NUMBER: str = ""
+    SMS_IR_BASE_URL: str = "https://api.sms.ir/v1"
     DEMO_OTP_MODE: bool = True
 
-    # CORS / Security
+    # Security & Rate Limits
     ALLOWED_ORIGINS: str = "*"
     MAX_UPLOAD_MB: int = 25
-    RATE_LIMIT_PER_MINUTE: int = 240
+    RATE_LIMIT_PER_MINUTE: int = 180
+    OTP_COOLDOWN_SEC: int = 60
+    OTP_MAX_PER_HOUR: int = 8
 
-    # Real-time Node Gateway (optional sidecar)
+    # Optional Node.js real-time edge gateway
     REALTIME_URL: str = ""
 
 

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from ..config import UPLOAD_DIR
 from ..database import get_db
 from ..models import Contact, Report, User
-from ..security import get_current_user, sanitize_text
+from ..security import get_current_user, sanitize_text, verify_upload_magic_bytes
 from ..serializers import serialize_user
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
@@ -149,11 +149,11 @@ def update_my_profile(payload: UpdateProfilePayload, user: User = Depends(get_cu
     if payload.privacy_stories in valid_privacy:
         user.privacy_stories = payload.privacy_stories
 
-    if payload.language in ("fa", "en"):
+    if payload.language in ("fa", "en", "ar", "tr", "ru"):
         user.language = payload.language
-    if payload.theme in ("light", "dark"):
+    if payload.theme in ("light", "dark", "mono-light", "mono-dark"):
         user.theme = payload.theme
-    if payload.accent_color in ("ocean", "emerald", "violet", "rose", "amber"):
+    if payload.accent_color in ("mono", "ocean", "emerald", "violet", "rose", "amber"):
         user.accent_color = payload.accent_color
     if payload.notifications_enabled is not None:
         user.notifications_enabled = payload.notifications_enabled
@@ -177,6 +177,8 @@ async def upload_avatar(
     content = await file.read()
     if len(content) > 5 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="حجم عکس پروفایل نباید بیشتر از ۵ مگابایت باشد.")
+    if not verify_upload_magic_bytes(ext, content):
+        raise HTTPException(status_code=400, detail="محتوای فایل تصویر معتبر نیست.")
     fname = f"avatar_{user.id}_{secrets.token_hex(6)}{ext}"
     (UPLOAD_DIR / fname).write_bytes(content)
     user.avatar_url = f"/uploads/{fname}"

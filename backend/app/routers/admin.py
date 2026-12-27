@@ -33,6 +33,7 @@ from ..security import (
     sanitize_text,
 )
 from ..serializers import serialize_bot, serialize_user
+from ..sms import get_sms_credit, get_sms_delivery_report, get_sms_lines
 
 router = APIRouter(tags=["admin"])
 
@@ -96,7 +97,7 @@ class CreateAdPayload(BaseModel):
     title: str = Field(..., min_length=2, max_length=120)
     body: str = Field(..., min_length=2, max_length=400)
     cta_text: str = "مشاهده"
-    cta_url: str = "https://zirra.ir"
+    cta_url: str = "/"
     badge_text: str = "تبلیغ زیرا"
     bg_color: str = "#eff6ff"
     target_scope: str = "chat_list"
@@ -107,6 +108,8 @@ class SettingsUpdatePayload(BaseModel):
     site_domain: Optional[str] = None
     sms_ir_api_key: Optional[str] = None
     sms_ir_template_id: Optional[str] = None
+    sms_ir_param_name: Optional[str] = None
+    sms_ir_line_number: Optional[str] = None
     demo_otp_mode: Optional[bool] = None
     registration_open: Optional[bool] = None
     ads_enabled: Optional[bool] = None
@@ -139,9 +142,19 @@ def admin_overview(admin: User = Depends(require_admin), db: Session = Depends(g
             "total_features": db.query(FeatureFlag).count(),
         },
         "protocols": PROTOCOL_REGISTRY,
-        "admin_phone": settings.ADMIN_PHONE,
-        "domain": settings.DOMAIN,
     }
+
+
+@router.get("/api/v1/admin/sms/status")
+async def admin_sms_status(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    credit = await get_sms_credit(db)
+    lines = await get_sms_lines(db)
+    return {"credit": credit, "lines": lines}
+
+
+@router.get("/api/v1/admin/sms/report/{message_id}")
+async def admin_sms_report(message_id: str, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    return await get_sms_delivery_report(db, message_id)
 
 
 @router.get("/api/v1/admin/users")
@@ -362,6 +375,10 @@ def admin_update_settings(
         _set("sms_ir_api_key", payload.sms_ir_api_key.strip(), is_secret=True)
     if payload.sms_ir_template_id is not None:
         _set("sms_ir_template_id", payload.sms_ir_template_id.strip())
+    if payload.sms_ir_param_name is not None:
+        _set("sms_ir_param_name", sanitize_text(payload.sms_ir_param_name, 32) or "CODE")
+    if payload.sms_ir_line_number is not None:
+        _set("sms_ir_line_number", sanitize_text(payload.sms_ir_line_number, 32))
     if payload.demo_otp_mode is not None:
         _set("demo_otp_mode", "true" if payload.demo_otp_mode else "false")
     if payload.registration_open is not None:
@@ -422,6 +439,7 @@ def admin_audit_logs(admin: User = Depends(require_admin), db: Session = Depends
                 "action": l.action,
                 "target": l.target,
                 "ip_address": l.ip_address,
+                "hash_prefix": (l.entry_hash or "")[:12],
                 "created_at": l.created_at.isoformat(),
             }
             for l in rows

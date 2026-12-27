@@ -112,6 +112,7 @@ class Chat(Base):
     owner_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     pinned_message_id = Column(Integer, nullable=True)
     slow_mode_sec = Column(Integer, default=0, nullable=False)
+    auto_delete_sec = Column(Integer, default=0, nullable=False)  # 0=off, 3600=1h, 86400=1d, 604800=7d
     members_count = Column(Integer, default=0, nullable=False)
     invite_link = Column(String(120), nullable=True)
     active_call_title = Column(String(120), nullable=True)
@@ -166,8 +167,21 @@ class Message(Base):
     is_silent = Column(Boolean, default=False, nullable=False)
     views_count = Column(Integer, default=1, nullable=False)
     encryption_meta = Column(Text, nullable=True)  # ZirraShield envelope metadata
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    scheduled_for = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
     edited_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class ChatFolder(Base):
+    __tablename__ = "chat_folders"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    name = Column(String(40), nullable=False)
+    slug = Column(String(40), nullable=False)
+    sort_order = Column(Integer, default=0, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
 class MessageReaction(Base):
@@ -272,7 +286,7 @@ class Ad(Base):
     title = Column(String(120), nullable=False)
     body = Column(String(400), nullable=False)
     cta_text = Column(String(60), default="مشاهده", nullable=False)
-    cta_url = Column(String(400), default="https://zirra.ir", nullable=False)
+    cta_url = Column(String(400), default="/", nullable=False)
     badge_text = Column(String(32), default="تبلیغ", nullable=False)
     bg_color = Column(String(32), default="#eff6ff", nullable=False)
     target_scope = Column(String(32), default="all", nullable=False)  # all, channels, chat_list
@@ -320,6 +334,8 @@ class AuditLog(Base):
     target = Column(String(120), default="", nullable=False)
     ip_address = Column(String(64), default="", nullable=False)
     meta_json = Column(Text, default="{}", nullable=False)
+    prev_hash = Column(String(64), default="", nullable=False)
+    entry_hash = Column(String(64), default="", nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 

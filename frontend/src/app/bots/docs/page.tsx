@@ -83,9 +83,9 @@ export default function BotDocsPage() {
     }
   }
 
-  const curlSnippet = `curl -X POST "https://zirra.ir/bot<BOT_TOKEN>/sendMessage" \\
+  const curlSnippet = `curl -X POST "<YOUR_HOST>/bot<BOT_TOKEN>/sendMessage" \\
   -H "Content-Type: application/json" \\
-  -d '{"chat_id": 1, "text": "سلام از ربات زیرا چت!"}'`;
+  -d '{"chat_id": 1, "text": "Hello from Bot API!"}'`;
 
   return (
     <div className="min-h-screen bg-[var(--zirra-bg)] text-[var(--zirra-text)]">
@@ -97,7 +97,7 @@ export default function BotDocsPage() {
               <h1 className="flex items-center gap-1.5 text-sm font-bold">
                 <BookOpen className="h-4 w-4 text-sky-600" /> مستندات رسمی ZirraBot API v1
               </h1>
-              <p className="text-[11px] text-[var(--zirra-muted)]">راهنمای اتصال ربات‌های زیرا چت — zirra.ir</p>
+              <p className="text-[11px] text-[var(--zirra-muted)]">راهنمای اتصال ربات‌های زیرا چت</p>
             </div>
           </div>
           <Link
@@ -115,7 +115,7 @@ export default function BotDocsPage() {
             <Bot className="h-4 w-4" /> BASE ENDPOINT
           </div>
           <div dir="ltr" className="mt-2 rounded-2xl bg-black/40 p-3 font-mono text-sm text-emerald-300">
-            https://zirra.ir/bot&lt;YOUR_BOT_TOKEN&gt;/&lt;METHOD_NAME&gt;
+            &lt;YOUR_HOST&gt;/bot&lt;YOUR_BOT_TOKEN&gt;/&lt;METHOD_NAME&gt;
           </div>
           <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-slate-300">
             <span className="inline-flex items-center gap-1">

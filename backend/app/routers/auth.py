@@ -55,10 +55,8 @@ def get_public_auth_config(db: Session = Depends(get_db)):
     demo_mode = (demo_setting.value == "true") if demo_setting else settings.DEMO_OTP_MODE
     return {
         "app_name": settings.APP_NAME,
-        "app_name_fa": settings.APP_NAME_FA,
-        "domain": settings.DOMAIN,
-        "demo_otp_mode": demo_mode,
-        "sms_provider": "sms.ir",
+        "demo_mode": demo_mode,
+        "languages": ["fa", "en", "ar", "tr", "ru"],
     }
 
 
@@ -66,17 +64,30 @@ def get_public_auth_config(db: Session = Depends(get_db)):
 async def request_otp(payload: OtpRequestPayload, request: Request, db: Session = Depends(get_db)):
     phone = normalize_phone(payload.phone)
     if len(phone) < 10:
-        raise HTTPException(status_code=400, detail="شماره موبایل معتبر نیست.")
+        raise HTTPException(status_code=400, detail="Invalid mobile number.")
 
-    # Throttle repeated OTP requests (max 5 in 10 min)
-    window = utcnow() - timedelta(minutes=10)
+    # Cooldown throttle (prevents SMS bombing)
+    last_otp = (
+        db.query(OtpCode)
+        .filter(OtpCode.phone == phone)
+        .order_by(OtpCode.id.desc())
+        .first()
+    )
+    if last_otp:
+        last_ts = last_otp.created_at
+        if last_ts.tzinfo is None:
+            last_ts = last_ts.replace(tzinfo=timezone.utc)
+        if (utcnow() - last_ts).total_seconds() < max(15, settings.OTP_COOLDOWN_SEC if not settings.DEMO_OTP_MODE else 5):
+            raise HTTPException(status_code=429, detail="Please wait before requesting another code.")
+
+    window = utcnow() - timedelta(hours=1)
     recent_count = (
         db.query(OtpCode)
         .filter(OtpCode.phone == phone, OtpCode.created_at >= window)
         .count()
     )
-    if recent_count >= 6:
-        raise HTTPException(status_code=429, detail="تعداد درخواست کد زیاد است. لطفاً کمی بعد تلاش کنید.")
+    if recent_count >= settings.OTP_MAX_PER_HOUR:
+        raise HTTPException(status_code=429, detail="Too many requests. Try again later.")
 
     code = generate_otp_code(5)
     otp = OtpCode(
@@ -89,21 +100,16 @@ async def request_otp(payload: OtpRequestPayload, request: Request, db: Session 
 
     sms_res = await send_otp_sms_ir(db, phone, code)
     if not sms_res.get("sent"):
-        raise HTTPException(status_code=502, detail=sms_res.get("error") or "خطا در ارسال پیامک تایید.")
+        raise HTTPException(status_code=502, detail=sms_res.get("error") or "Delivery failed.")
 
-    user = db.query(User).filter(User.phone == phone).first()
+    # Anti-enumeration: never reveal whether the account exists or has 2FA enabled before OTP verification
     resp = {
         "ok": True,
-        "phone": phone,
         "expires_in_sec": 300,
-        "provider": sms_res.get("provider"),
-        "is_new_user": user is None,
-        "requires_2fa": bool(user and user.two_fa_enabled),
-        "two_fa_hint": user.two_fa_hint if (user and user.two_fa_enabled) else None,
     }
     if sms_res.get("demo") and sms_res.get("demo_code"):
-        resp["demo_code"] = sms_res["demo_code"]
-    log_audit(db, user.id if user else None, "otp_requested", phone, get_client_ip(request))
+        resp["dev_code"] = sms_res["demo_code"]
+    log_audit(db, None, "otp_requested", "", get_client_ip(request))
     return resp
 
 

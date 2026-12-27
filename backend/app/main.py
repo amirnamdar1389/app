@@ -66,8 +66,16 @@ async def security_and_rate_limit(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     response.headers["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=()"
-    response.headers["X-Zirra-Protocol"] = "ZirraREST-v1"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; "
+        "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
+        "connect-src 'self' ws: wss:; frame-ancestors 'self';"
+    )
+    if settings.ENV == "production":
+        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"
     return response
 
 
@@ -88,12 +96,7 @@ app.include_router(ws.router)
 
 @app.get("/health")
 def health_check():
-    return {
-        "status": "ok",
-        "service": "zirra-chat-backend",
-        "domain": settings.DOMAIN,
-        "protocols": [p["id"] for p in PROTOCOL_REGISTRY],
-    }
+    return {"status": "ok"}
 
 
 @app.get("/api/v1/protocols")

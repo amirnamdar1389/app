@@ -8,7 +8,7 @@ from sqlalchemy import desc, or_
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Chat, ChatMember, Message, User, utcnow
+from ..models import Chat, ChatFolder, ChatMember, Message, User, utcnow
 from ..security import get_current_user, sanitize_text
 from ..serializers import serialize_chat, serialize_message, serialize_user
 
@@ -36,6 +36,52 @@ class UpdateChatMemberPrefs(BaseModel):
 
 class StartVoiceBannerPayload(BaseModel):
     title: Optional[str] = "گفتگوی صوتی زنده"
+
+
+class AutoDeletePayload(BaseModel):
+    seconds: int = Field(0, ge=0, le=2592000)
+
+
+class CreateFolderPayload(BaseModel):
+    name: str = Field(..., min_length=1, max_length=32)
+
+
+@router.get("/folders")
+def list_custom_folders(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.query(ChatFolder).filter(ChatFolder.user_id == user.id).order_by(ChatFolder.sort_order.asc()).all()
+    return {"folders": [{"id": f.id, "name": f.name, "slug": f.slug} for f in rows]}
+
+
+@router.post("/folders")
+def create_custom_folder(payload: CreateFolderPayload, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    name = sanitize_text(payload.name, 32)
+    slug = f"c_{secrets.token_hex(3)}"
+    f = ChatFolder(user_id=user.id, name=name, slug=slug)
+    db.add(f)
+    db.commit()
+    db.refresh(f)
+    return {"folder": {"id": f.id, "name": f.name, "slug": f.slug}}
+
+
+@router.delete("/folders/{folder_id}")
+def delete_custom_folder(folder_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    f = db.query(ChatFolder).filter(ChatFolder.id == folder_id, ChatFolder.user_id == user.id).first()
+    if not f:
+        raise HTTPException(status_code=404, detail="پوشه پیدا نشد.")
+    db.delete(f)
+    db.commit()
+    return {"ok": True}
+
+
+@router.patch("/{chat_id}/auto-delete")
+def set_auto_delete(chat_id: int, payload: AutoDeletePayload, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    chat = db.query(Chat).filter(Chat.id == chat_id).first()
+    mem = db.query(ChatMember).filter(ChatMember.chat_id == chat_id, ChatMember.user_id == user.id).first()
+    if not chat or not mem:
+        raise HTTPException(status_code=404, detail="گفتگو پیدا نشد.")
+    chat.auto_delete_sec = payload.seconds
+    db.commit()
+    return {"ok": True, "auto_delete_sec": chat.auto_delete_sec}
 
 
 @router.get("")
@@ -179,7 +225,7 @@ def create_chat(payload: CreateChatPayload, user: User = Depends(get_current_use
         is_public=payload.is_public or bool(uname),
         owner_id=user.id,
         members_count=1,
-        invite_link=f"https://zirra.ir/join/{uname or secrets.token_urlsafe(8)}",
+        invite_link=f"/join/{uname or secrets.token_urlsafe(8)}",
         updated_at=utcnow(),
     )
     db.add(chat)

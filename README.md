@@ -1,21 +1,16 @@
 <div align="center">
   <img src="frontend/public/icons/zirra-logo.svg" width="96" height="96" alt="Zirra Chat Logo" />
-  <h1>زیرا چت — Zirra Chat</h1>
-  <p><strong>پیام‌رسان مدرن وب و موبایل با الهام از تجربه نسل جدید پیام‌رسان‌ها، برندینگ اختصاصی، معماری چندپروتکلی و آماده استقرار پشت Cloudflare SSL</strong></p>
+  <h1>زیرا چت — Zirra Chat v3</h1>
+  <p><strong>پیام‌رسان مدرن ۵ زبانه با طراحی مینیمال سفید و مشکی، امنیت چندلایه، اتصال استاندارد sms.ir API v1 و معماری چندپروتکلی</strong></p>
 </div>
 
 ---
 
-## نصب تک‌دستور روی سرور (Ubuntu / Debian)
+## نصب تک‌دستور روی سرور
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/amirnamdar1389/app/arena/84d05888-app/install.sh -o install.sh && sudo bash install.sh
 ```
-
-نصب‌کننده به صورت تعاملی از شما می‌پرسد:
-1. دامنه اصلی (پیش‌فرض: `zirra.ir`)
-2. **شماره موبایل مدیر اصلی** (`ADMIN_PHONE` — با ورود به همین شماره دسترسی کامل به پنل مدیریت کل فعال می‌شود)
-3. کلید API و Template ID سرویس **sms.ir** (اختیاری؛ قابل ویرایش از پنل مدیریت)
 
 ## آپدیت تک‌دستور
 
@@ -23,44 +18,16 @@ curl -fsSL https://raw.githubusercontent.com/amirnamdar1389/app/arena/84d05888-a
 cd /opt/zirra-chat && sudo bash update.sh
 ```
 
-یا اجرای مستقیم:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/amirnamdar1389/app/arena/84d05888-app/update.sh -o /opt/zirra-chat/update.sh && sudo bash /opt/zirra-chat/update.sh
-```
-
 ---
 
-## معماری فنی (Multi-Stack)
-| لایه | تکنولوژی |
-|---|---|
-| **فرانت‌اند** | Next.js 15 (App Router, TypeScript, Tailwind CSS v4, Vazirmatn) |
-| **بک‌اند اصلی و Bot API** | Python 3.11 + FastAPI + SQLAlchemy 2 |
-| **گیت‌وی بلادرنگ** | Node.js 22 + Express + WebSocket (`ZirraRTC-Edge-v1`) |
-| **دیتابیس** | PostgreSQL 16 در تولید (با پشتیبانی SQLite WAL برای پیش‌نمایش محلی) |
-| **پروکسی معکوس و SSL** | Nginx + Cloudflare SSL (Full/Strict) بدون پورت باز روی اپلیکیشن‌ها |
-
-## پروتکل‌های ارتباطی
-- `ZirraREST v1` (`/api/v1`)
-- `ZirraWS v1` (`/ws/v1` — Full-Duplex WebSocket)
-- `ZirraSSE v1` (`/api/v1/events/stream` — تحویل مقاوم پشت پروکسی و کلودفلر)
-- `ZirraRTC v1` (سیگنالینگ WebRTC برای تماس صوتی، تصویری و گروهی)
-- `ZirraBot API v1` (`/bot<token>/<method>` — سازگار با ربات‌ساز + امضای HMAC-SHA256)
-- `ZirraShield v1` (پاکت رمزنگاری AES + HMAC برای چت‌های محرمانه و کلیدهای حساس)
-
-## آیکون‌های اختصاصی (SVG / PNG / WebP)
-تمام آیکون‌های برند اختصاصی **زیرا چت** در مسیر `frontend/public/icons/` در سه فرمت **SVG**، **PNG** و **WebP** قرار دارند و هیچ آیکون یا لوگوی متعلق به تلگرام استفاده نشده است.
-
-## مستندات ربات‌ساز (Bot API)
-پس از راه‌اندازی، مسیر `/bots/docs` شامل مستندات کامل و تستر زنده متدهای `getMe`، `sendMessage`، `sendPoll`، `getUpdates`، `setWebhook`، `setMyCommands` و `getChat` است.
-
-## پنل مدیریت کل
-با ورود به شماره موبایلی که هنگام نصب (`ADMIN_PHONE`) وارد کرده‌اید، مسیر `/admin` و میانبر مدیریت فعال می‌شود:
-- داشبورد آمار لحظه‌ای و وضعیت پروتکل‌ها
-- مدیریت کاربران (تیک تایید رسمی، مسدود/رفع مسدود، نقش‌ها)
-- مدیریت گروه‌ها، کانال‌ها و ربات‌ها
-- صف بررسی گزارش‌ها
-- سیستم تبلیغات اسپانسری (ایجاد، فعال/خاموش، آمار نمایش و کلیک)
-- تنظیمات پویا `sms.ir` (ذخیره رمزنگاری‌شده کلید)
-- کنترل **253 قابلیت** تخصصی در ۱۰ دسته
-- ارسال اعلان همگانی و لاگ‌های امنیتی
+## ویژگی‌های نسخه ۳
+- **طراحی ورود مدرن تلگرامی (سفید خالص / مشکی مطلق AMOLED)** با ورودی کد تایید ۵ خانه‌ای هوشمند، جایگذاری خودکار (Auto-Paste)، تب QR Code و تغییر تم لحظه‌ای
+- **پشتیبانی قوی ۵ زبانه**: فارسی (`fa` RTL)، انگلیسی (`en` LTR)، عربی (`ar` RTL)، ترکی (`tr` LTR) و روسی (`ru` LTR)
+- **اتصال کامل به آخرین مستندات `sms.ir` RESTful API v1**:
+  - `POST https://api.sms.ir/v1/send/verify` با هدر `X-API-KEY` و اعتبارسنجی پیش‌ازارسال (حداکثر ۲۵ کاراکتر پارامتر)
+  - `GET https://api.sms.ir/v1/credit` (استعلام اعتبار)
+  - `GET https://api.sms.ir/v1/line` (فهرست خطوط فعال)
+  - `GET https://api.sms.ir/v1/send/{messageId}` (گزارش تحویل)
+  - نگاشت ۲۲ کد وضعیت رسمی بدون افشای کلید API
+- **امنیت سطح بالا**: Anti-Enumeration، زنجیره هش SHA-256 روی لاگ امنیتی، بررسی هدر باینری فایل‌های آپلودی (Magic-Bytes)، حذف کاراکترهای Bidi مخرب، هدرهای `CSP`/`COOP`/`HSTS`، قفل ۴ رقمی داخلی، تایید دومرحله‌ای (2FA) و مدیریت نشست‌ها
+- **۳۵۳ قابلیت تخصصی**: پیام‌های محوشونده (۱ ساعت / ۲۴ ساعت / ۷ روز)، پیام زمان‌بندی‌شده، جستجوی سراسری (`Ctrl+K`)، پوشه‌های دلخواه، فرمت‌بندی ایمن (`**bold**`, `_italic_`, `` `code` ``, `||spoiler||`)، فوروارد هوشمند، ذخیره ابری، استیکر، ویس با موج صوتی و سرعت `1x/1.5x/2x`، نظرسنجی زنده، استوری، تماس صوتی/تصویری WebRTC و ربات‌ساز با Bot API و مستندات تعاملی

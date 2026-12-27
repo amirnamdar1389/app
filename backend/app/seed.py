@@ -299,15 +299,119 @@ FEATURE_CATEGORIES = [
         ("invite_link_copy", "کپی سریع لینک دعوت گروه و کانال", "One-Tap Invite Link Copy"),
         ("smooth_voice_seek", "کنترل پیشرفت پخش پیام صوتی", "Interactive Voice Progress"),
     ]),
+    ("v3_advanced", "قابلیت‌های پیشرفته و تخصصی نسل جدید", "Next-Gen Specialized Features (v3)", [
+        ("mono_light_theme", "پوسته مینیمال سفید خالص", "Pure White Monochrome Theme"),
+        ("mono_dark_amoled", "پوسته مشکی مطلق AMOLED", "True Black AMOLED Theme"),
+        ("segmented_otp_input", "ورودی کد تایید ۵ خانه‌ای هوشمند", "Segmented 5-Digit OTP Input"),
+        ("otp_auto_paste", "تشخیص و جایگذاری خودکار کد پیامکی", "OTP Auto-Paste & Submit"),
+        ("anti_enumeration", "محافظت ضد شناسایی وجود حساب", "Anti-Enumeration Auth Guard"),
+        ("otp_cooldown_guard", "محدودیت فاصله زمانی ارسال مجدد کد", "OTP Resend Cooldown Guard"),
+        ("otp_hourly_cap", "سقف ساعتی درخواست کد تایید", "Hourly OTP Rate Cap"),
+        ("magic_bytes_upload", "اعتبارسنجی هدر واقعی فایل‌های آپلودی", "Magic-Bytes Upload Validator"),
+        ("bidi_char_strip", "حذف کاراکترهای مخرب تغییر جهت متن", "Bidi Control Char Stripping"),
+        ("audit_hash_chain", "زنجیره هش SHA-256 روی لاگ امنیتی", "Tamper-Evident Audit Chain"),
+        ("stealth_404_guard", "پاسخ ۴۰۴ یکسان برای مسیرهای محافظت‌شده", "Stealth 404 Route Guard"),
+        ("strict_csp_header", "سیاست امنیتی محتوا (CSP)", "Strict Content-Security-Policy"),
+        ("coop_header", "ایزوله‌سازی مبدأ مرورگر (COOP)", "Cross-Origin-Opener-Policy"),
+        ("hsts_preload", "اجبار HTTPS با HSTS Preload", "HSTS Preload Ready"),
+        ("perm_policy_lock", "محدودسازی دسترسی‌های حساس مرورگر", "Hardened Permissions-Policy"),
+        ("no_domain_leak", "حذف اطلاعات حساس از خروجی عمومی", "Zero Public Metadata Leak"),
+        ("pbkdf2_150k", "هش رمز با ۱۵۰ هزار دور PBKDF2", "150k-Round PBKDF2-SHA256"),
+        ("timing_safe_admin", "مقایسه زمان‌ثابت شناسه دسترسی ویژه", "Constant-Time Privilege Check"),
+        ("smsir_v1_verify", "اتصال استاندارد sms.ir Verify v1", "sms.ir v1 Verify Integration"),
+        ("smsir_param_custom", "نام پارامتر قابل تنظیم قالب پیامک", "Configurable Template Param"),
+        ("smsir_credit_api", "استعلام زنده اعتبار پیامک sms.ir", "Live sms.ir Credit Check"),
+        ("smsir_lines_api", "دریافت لیست خطوط فعال sms.ir", "Active Sender Lines Lookup"),
+        ("smsir_delivery_rpt", "گزارش تحویل پیامک (Delivery State)", "SMS Delivery Report Lookup"),
+        ("smsir_error_map", "نگاشت ۲۲ کد وضعیت رسمی sms.ir", "22 Official Status Code Map"),
+        ("smsir_key_redaction", "حذف کامل کلید API از خطاها و لاگ", "Strict API Key Redaction"),
+        ("smsir_25char_guard", "کنترل طول مجاز پارامتر (۲۵ کاراکتر)", "Parameter Length Pre-Check"),
+        ("smsir_http429_map", "مدیریت هوشمند محدودیت نرخ sms.ir", "SMS HTTP 429 Handling"),
+        ("smsir_timeout_guard", "کنترل تایم‌اوت شبکه پیامک", "SMS Request Timeout Guard"),
+        ("i18n_persian_fa", "زبان فارسی کامل (RTL)", "Full Persian Localization"),
+        ("i18n_english_en", "زبان انگلیسی کامل (LTR)", "Full English Localization"),
+        ("i18n_arabic_ar", "زبان عربی کامل (RTL)", "Full Arabic Localization"),
+        ("i18n_turkish_tr", "زبان ترکی استانبولی کامل (LTR)", "Full Turkish Localization"),
+        ("i18n_russian_ru", "زبان روسی کامل (LTR)", "Full Russian Localization"),
+        ("auto_rtl_ltr", "تغییر خودکار جهت صفحه بر اساس زبان", "Automatic RTL/LTR Switching"),
+        ("lang_switch_auth", "انتخاب زبان مستقیم در صفحه ورود", "Login Screen Language Picker"),
+        ("lang_persist_db", "ذخیره زبان انتخابی در حساب کاربری", "Cloud-Synced Language Pref"),
+        ("theme_switch_auth", "تغییر تم سفید/سیاه در صفحه ورود", "Login B&W Theme Toggle"),
+        ("disappearing_1h", "حذف خودکار پیام بعد از ۱ ساعت", "1-Hour Auto-Delete Timer"),
+        ("disappearing_24h", "حذف خودکار پیام بعد از ۲۴ ساعت", "24-Hour Auto-Delete Timer"),
+        ("disappearing_7d", "حذف خودکار پیام بعد از ۷ روز", "7-Day Auto-Delete Timer"),
+        ("disappearing_custom", "تنظیم تایمر پیام محوشونده هر چت", "Per-Chat Auto-Delete Control"),
+        ("scheduled_send_api", "زمان‌بندی ارسال پیام در آینده", "Scheduled Message Support"),
+        ("global_msg_search", "جستجوی سراسری میان تمام گفتگوها", "Global Cross-Chat Search"),
+        ("custom_folders_crud", "ساخت و حذف پوشه‌های دلخواه چت", "Custom Chat Folders CRUD"),
+        ("app_passcode_lock", "قفل فوری برنامه با رمز ۴ رقمی", "In-App 4-Digit Passcode Lock"),
+        ("passcode_blur_bg", "محو کردن محتوا هنگام قفل برنامه", "Blurred Privacy Lock Screen"),
+        ("safe_md_bold", "فرمت بولد ایمن (**متن**) بدون XSS", "Safe Bold Formatting Parser"),
+        ("safe_md_italic", "فرمت ایتالیک ایمن (_متن_)", "Safe Italic Formatting"),
+        ("safe_md_code", "فرمت کد داخل‌خطی (`کد`)", "Safe Inline Code Parser"),
+        ("safe_md_spoiler", "متن مخفی تعاملی (||اسپویلر||)", "Interactive Spoiler Reveal"),
+        ("safe_md_link", "تشخیص ایمن لینک‌های وب", "Safe Auto-Link Renderer"),
+        ("forward_picker_ui", "پنجره انتخاب چت برای فوروارد پیام", "Forward Target Picker Modal"),
+        ("save_to_cloud_1tap", "ذخیره فوری پیام در پیام‌های ذخیره شده", "One-Tap Save to Cloud"),
+        ("copy_msg_quick", "کپی سریع متن هر پیام", "Quick Message Text Copy"),
+        ("qr_profile_card", "کارت QR برداری اشتراک پروفایل", "Vector SVG QR Profile Card"),
+        ("qr_invite_group", "کد QR لینک دعوت گروه و کانال", "Group/Channel QR Share"),
+        ("auth_qr_tab", "ورود مدرن با تب QR در صفحه لاگین", "Modern QR Login View Tab"),
+        ("mono_border_tokens", "توکن‌های طراحی خاکستری خنثی و کنتراست بالا", "High-Contrast Mono Tokens"),
+        ("sharp_glass_cards", "کارت‌های شیشه‌ای ظریف تک‌رنگ", "Minimal Glass Surface System"),
+        ("zero_ext_fonts", "فونت محلی سریع بدون درخواست خارجی", "Zero-CDN Local Typography"),
+        ("voice_speed_15x", "پخش ویس با سرعت ۱.۵ برابر", "1.5x Voice Playback Speed"),
+        ("voice_speed_2x", "پخش ویس با سرعت ۲ برابر", "2x Voice Playback Speed"),
+        ("voice_wave_anim", "پخش زنده انیمیشن موج ویس", "Animated Waveform Playback"),
+        ("file_size_human", "نمایش خوانای حجم فایل‌ها", "Human-Readable File Sizes"),
+        ("image_safe_preview", "پیش‌نمایش امن تصاویر با بررسی هدر", "Validated Image Previews"),
+        ("channel_views_fmt", "قالب‌بندی عددی بازدید کانال", "Localized Channel Views"),
+        ("unread_tab_counter", "شمارنده مجموع پیام‌های جدید در باتوم‌بار", "Bottom Bar Unread Badge"),
+        ("multi_tab_sync", "به‌روزرسانی همزمان بین تب‌های مرورگر", "Cross-Tab Realtime Sync"),
+        ("sse_keepalive", "پینگ زنده SSE پشت کلودفلر", "Cloudflare-Safe SSE Heartbeat"),
+        ("ws_exponential_retry", "اتصال مجدد هوشمند WebSocket", "Resilient WS Reconnection"),
+        ("compact_message_pad", "فاصله‌گذاری بهینه شبیه آخرین نسخه تلگرام", "Refined Bubble Density"),
+        ("keyboard_esc_close", "بستن مودال‌ها با کلید Escape", "Keyboard Escape Dismiss"),
+        ("keyboard_ctrl_k", "جستجوی سریع سراسری با Ctrl+K", "Ctrl+K Quick Search"),
+        ("auto_focus_otp", "فوکوس خودکار روی خانه‌های کد تایید", "Auto-Focus OTP Cells"),
+        ("backspace_otp_nav", "برگشت نرم با Backspace در کد تایید", "Smart OTP Backspace Nav"),
+        ("shake_on_invalid", "انیمیشن لرزش ملایم هنگام خطای کد", "Subtle Invalid Input Shake"),
+        ("copy_id_toast", "بازخورد فوری کپی شناسه عددی", "Instant ID Copy Feedback"),
+        ("privacy_hide_phone", "مخفی‌سازی شماره از کاربران غیرمخاطب", "Strict Phone Privacy Mask"),
+        ("privacy_hide_seen", "مخفی‌سازی زمان آخرین بازدید", "Strict Last-Seen Mask"),
+        ("secret_shield_tag", "برچسب تایید رمزنگاری روی پیام محرمانه", "Encrypted Envelope Indicator"),
+        ("msg_edit_timestamp", "نمایش نشان ویرایش روی پیام", "Edited Message Indicator"),
+        ("silent_send_flag", "پرچم ارسال پیام بی‌صدا", "Silent Delivery Flag"),
+        ("channel_readonly_ui", "نمایش هوشمند نوار فقط‌خواندنی در کانال", "Read-Only Channel Composer"),
+        ("group_member_roles", "تمایز نقش مالک و مدیر گروه", "Owner/Admin Role Badges"),
+        ("story_grad_picker", "پنج پس‌زمینه گرادیانت برای استوری", "Story Gradient Presets"),
+        ("story_react_bar", "نوار واکنش سریع داخل نمایشگر استوری", "In-Story Quick Reactions"),
+        ("story_auto_view", "ثبت خودکار بازدید پس از باز کردن استوری", "Auto Story View Tracking"),
+        ("bot_token_masking", "ماسک‌کردن توکن ربات در لیست عمومی", "Masked Bot Token Display"),
+        ("bot_hmac_header", "هدر امضای HMAC روی درخواست‌های ربات", "HMAC Bot Webhook Header"),
+        ("bot_live_sandbox", "محیط تست تعاملی متدهای Bot API", "Interactive Bot API Sandbox"),
+        ("bot_curl_export", "خروجی آماده cURL برای توسعه‌دهندگان", "Copyable cURL Generator"),
+        ("ad_click_telemetry", "ثبت دقیق آمار کلیک تبلیغات", "Ad Click Telemetry"),
+        ("ad_view_telemetry", "ثبت دقیق آمار نمایش تبلیغات", "Ad Impression Telemetry"),
+        ("ad_native_card", "طراحی هماهنگ و غیرمزاحم تبلیغ اسپانسری", "Non-Intrusive Sponsored Card"),
+        ("call_mute_track", "قطع/وصل واقعی ترک صوتی WebRTC", "Real Audio Track Mute"),
+        ("call_video_track", "قطع/وصل واقعی ترک تصویری WebRTC", "Real Video Track Toggle"),
+        ("call_dtls_badge", "نشان رمزنگاری DTLS-SRTP روی تماس", "Call Encryption Indicator"),
+        ("call_history_dir", "نمایش جهت تماس ورودی/خروجی", "Call Direction Indicators"),
+        ("pwa_offline_ready", "پشتیبانی نصب به عنوان اپلیکیشن (PWA)", "Installable PWA Experience"),
+        ("touch_tap_highlight", "بهینه‌سازی واکنش لمسی در موبایل", "Mobile Touch Optimization"),
+    ]),
 ]
 
 
 def seed_feature_flags(db: Session):
-    if db.query(FeatureFlag).count() > 0:
-        return
-    order = 1
+    existing = {row.key for row in db.query(FeatureFlag.key).all()}
+    order = db.query(FeatureFlag).count() + 1
+    added = 0
     for cat_key, _cat_fa, _cat_en, items in FEATURE_CATEGORIES:
         for key, title_fa, title_en in items:
+            if key in existing:
+                continue
             db.add(
                 FeatureFlag(
                     key=key,
@@ -321,7 +425,9 @@ def seed_feature_flags(db: Session):
                 )
             )
             order += 1
-    db.commit()
+            added += 1
+    if added > 0:
+        db.commit()
 
 
 def ensure_default_chats_for_user(db: Session, user: User):
@@ -422,7 +528,7 @@ def run_seed(db: Session):
         username="zirra_admin",
         first_name="مدیر کل",
         last_name="زیرا چت",
-        bio="مدیریت رسمی پیام‌رسان زیرا چت — zirra.ir",
+        bio="مدیریت رسمی پیام‌رسان زیرا چت",
         avatar_color="#0284c7",
         is_verified=True,
         is_admin=True,
@@ -582,7 +688,7 @@ def run_seed(db: Session):
         is_public=True,
         owner_id=admin.id,
         members_count=2168,
-        invite_link="https://zirra.ir/join/wave_hunters",
+        invite_link="/join/wave_hunters",
         active_call_title="گفتگوی صوتی: برنامه‌ریزی سفر",
         active_call_started=now - timedelta(minutes=14),
         updated_at=now - timedelta(minutes=4),
@@ -707,13 +813,13 @@ def run_seed(db: Session):
         type="channel",
         title="کانال رسمی زیرا چت",
         username="zirra",
-        description="اطلاعیه‌ها، آپدیت‌های امنیتی، مستندات Bot API و قابلیت‌های جدید زیرا چت (zirra.ir)",
+        description="اطلاعیه‌ها، آپدیت‌های امنیتی، مستندات Bot API و قابلیت‌های جدید زیرا چت",
         avatar_color="#2563eb",
         is_verified=True,
         is_public=True,
         owner_id=admin.id,
         members_count=14820,
-        invite_link="https://zirra.ir/zirra",
+        invite_link="/join/zirra",
         updated_at=now - timedelta(minutes=25),
     )
     db.add(c_chan)
@@ -727,7 +833,7 @@ def run_seed(db: Session):
         chat_id=c_chan.id,
         sender_id=admin.id,
         type="text",
-        text="🎉 نسخه جدید پیام‌رسان **زیرا چت (Zirra Chat)** منتشر شد!\n\n✅ ورود امن با sms.ir و تایید دومرحله‌ای\n✅ چند پروتکل همزمان (REST / WebSocket / SSE / WebRTC / Bot API / ZirraShield)\n✅ تماس صوتی و تصویری، استوری، نظرسنجی و استیکر اختصاصی\n✅ پنل مدیریت کل و سیستم تبلیغات\n✅ آماده استقرار روی Cloudflare SSL بدون پورت باز\n\n🌐 zirra.ir",
+        text="🎉 نسخه جدید پیام‌رسان **زیرا چت (Zirra Chat)** منتشر شد!\n\n✅ ورود امن با تایید پیامکی و تایید دومرحله‌ای\n✅ چند پروتکل همزمان و رمزنگاری پاکتی ZirraShield\n✅ تماس صوتی و تصویری، استوری، نظرسنجی و استیکر اختصاصی\n✅ پشتیبانی ۵ زبانه (فارسی، انگلیسی، عربی، ترکی، روسی)\n✅ پوسته سفید و مشکی مطلق (AMOLED)",
         views_count=12480,
         created_at=now - timedelta(minutes=25),
     )
@@ -807,7 +913,7 @@ def run_seed(db: Session):
             chat_id=c_saved.id,
             sender_id=admin.id,
             type="text",
-            text="چک‌لیست راه‌اندازی روی سرور:\n1. اتصال دامنه zirra.ir به Cloudflare\n2. اجرای install.sh\n3. تنظیم API Key سرویس sms.ir از پنل مدیریت",
+            text="چک‌لیست شخصی:\n1. فعال‌سازی تایید دومرحله‌ای\n2. بررسی نشست‌های فعال\n3. تنظیم تایمر حذف خودکار پیام‌ها",
             created_at=now - timedelta(hours=3),
         )
     )
@@ -818,7 +924,7 @@ def run_seed(db: Session):
             user_id=admin.id,
             media_type="text",
             bg_gradient="linear-gradient(135deg,#0b192c,#0284c7,#4f46e5)",
-            caption="به نسل جدید زیرا چت خوش آمدید ⚡ zirra.ir",
+            caption="به نسل جدید زیرا چت خوش آمدید ⚡",
             views_count=342,
             expires_at=now + timedelta(hours=22),
         ),
@@ -870,6 +976,8 @@ def run_seed(db: Session):
         SystemSetting(key="site_name", value="زیرا چت", is_secret=False),
         SystemSetting(key="site_domain", value=settings.DOMAIN, is_secret=False),
         SystemSetting(key="sms_ir_template_id", value=str(settings.SMS_IR_TEMPLATE_ID), is_secret=False),
+        SystemSetting(key="sms_ir_param_name", value=settings.SMS_IR_PARAM_NAME, is_secret=False),
+        SystemSetting(key="sms_ir_line_number", value=settings.SMS_IR_LINE_NUMBER, is_secret=False),
         SystemSetting(key="demo_otp_mode", value="true" if settings.DEMO_OTP_MODE else "false", is_secret=False),
         SystemSetting(key="registration_open", value="true", is_secret=False),
         SystemSetting(key="ads_enabled", value="true", is_secret=False),

@@ -12,13 +12,15 @@ import {
   PhoneIncoming,
   PhoneOutgoing,
   Pin,
+  Plus,
   Search,
-  ShieldAlert,
   Sparkles,
   Users,
   Video,
+  X,
 } from "lucide-react";
 import { apiFetch, clearToken, formatTimeFa, getToken } from "@/lib/api";
+import { getLangDir, LangCode, tr } from "@/lib/i18n";
 import { CallItem, Chat, Message, SponsoredAd, Story, User } from "@/lib/types";
 import { ZirraRealtimeClient } from "@/lib/ws";
 import { AuthScreen } from "./AuthScreen";
@@ -60,13 +62,49 @@ export function MessengerApp() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [activeCall, setActiveCall] = useState<ActiveCallSession | null>(null);
   const [mobileShowingChat, setMobileShowingChat] = useState(false);
+  const [lang, setLang] = useState<LangCode>("fa");
+  const [passcode, setPasscode] = useState<string | null>(null);
+  const [locked, setLocked] = useState(false);
+  const [unlockInput, setUnlockInput] = useState("");
+  const [customFolders, setCustomFolders] = useState<{ id: number; name: string; slug: string }[]>([]);
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [globalQuery, setGlobalQuery] = useState("");
+  const [globalResults, setGlobalResults] = useState<any[]>([]);
 
-  // Apply theme & accent attributes on root element
+  useEffect(() => {
+    const savedLang = localStorage.getItem("zirra_lang") as LangCode | null;
+    if (savedLang && ["fa", "en", "ar", "tr", "ru"].includes(savedLang)) setLang(savedLang);
+    const savedPin = localStorage.getItem("zirra_pin");
+    if (savedPin && savedPin.length === 4) {
+      setPasscode(savedPin);
+      setLocked(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("lang", lang);
+    document.documentElement.setAttribute("dir", getLangDir(lang));
+  }, [lang]);
+
   useEffect(() => {
     if (!me) return;
-    document.documentElement.setAttribute("data-theme", me.theme === "dark" ? "dark" : "light");
-    document.documentElement.setAttribute("data-accent", me.accent_color || "ocean");
-  }, [me?.theme, me?.accent_color]);
+    if (me.language && ["fa", "en", "ar", "tr", "ru"].includes(me.language)) setLang(me.language);
+    document.documentElement.setAttribute("data-theme", me.theme || "mono-light");
+    document.documentElement.setAttribute("data-accent", me.accent_color || "mono");
+  }, [me?.theme, me?.accent_color, me?.language]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setGlobalSearchOpen(true);
+      } else if (e.key === "Escape") {
+        setGlobalSearchOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Initial session check
   useEffect(() => {
@@ -207,6 +245,33 @@ export function MessengerApp() {
     return <AuthScreen onAuthenticated={(user) => setMe(user)} />;
   }
 
+  if (locked && passcode) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-black p-6 text-white">
+        <Lock className="mb-4 h-10 w-10 text-neutral-300" />
+        <h2 className="text-lg font-bold">{tr(lang, "lockApp")}</h2>
+        <p className="mt-1 text-xs text-neutral-400">{tr(lang, "passcodeHint")}</p>
+        <input
+          type="password"
+          dir="ltr"
+          maxLength={4}
+          inputMode="numeric"
+          autoFocus
+          value={unlockInput}
+          onChange={(e) => {
+            const v = e.target.value.replace(/\D/g, "");
+            setUnlockInput(v);
+            if (v === passcode) {
+              setLocked(false);
+              setUnlockInput("");
+            }
+          }}
+          className="mt-5 w-44 rounded-2xl border border-neutral-700 bg-neutral-950 py-3 text-center font-mono text-2xl tracking-[0.45em] outline-none focus:border-white"
+        />
+      </div>
+    );
+  }
+
   const unreadTotal = chats.reduce((acc, c) => acc + (c.unread_count || 0), 0);
 
   return (
@@ -243,19 +308,25 @@ export function MessengerApp() {
           </div>
 
           <div className="flex items-center gap-1">
-            {me.is_admin && (
-              <Link
-                href="/admin"
-                className="rounded-xl bg-slate-900 px-2.5 py-1.5 text-[10px] font-bold text-sky-300 transition hover:bg-sky-900"
-                title="پنل مدیریت کل"
+            {passcode && (
+              <button
+                onClick={() => setLocked(true)}
+                className="rounded-xl p-2 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)]"
+                title={tr(lang, "lockApp")}
               >
-                <ShieldAlert className="inline h-3.5 w-3.5" /> مدیریت
-              </Link>
+                <Lock className="h-4 w-4" />
+              </button>
             )}
             <button
+              onClick={() => setGlobalSearchOpen(true)}
+              className="rounded-xl p-2 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)]"
+              title="Ctrl+K"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+            <button
               onClick={() => setShowCreateModal(true)}
-              className="rounded-xl p-2 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)] hover:text-sky-600"
-              title="گروه یا کانال جدید"
+              className="rounded-xl p-2 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)]"
             >
               <PenSquare className="h-5 w-5" />
             </button>
@@ -286,7 +357,7 @@ export function MessengerApp() {
               </div>
             </div>
 
-            {/* Folder Tabs */}
+            {/* Folder Tabs + Custom Folders */}
             <div className="flex items-center gap-1 overflow-x-auto border-b border-[var(--zirra-border)] px-3 py-2 text-[11px] font-semibold">
               {FOLDERS.map((f) => (
                 <button
@@ -294,13 +365,41 @@ export function MessengerApp() {
                   onClick={() => setFolder(f.id)}
                   className={`shrink-0 rounded-full px-3 py-1 transition ${
                     folder === f.id
-                      ? "bg-gradient-to-l from-sky-600 to-indigo-600 text-white shadow-sm"
+                      ? "bg-neutral-900 text-white shadow-sm dark:bg-white dark:text-black"
                       : "text-[var(--zirra-muted)] hover:bg-[var(--zirra-surface-2)]"
                   }`}
                 >
-                  {f.label}
+                  {f.id === "all" ? tr(lang, "all") : f.id === "personal" ? tr(lang, "personal") : f.id === "groups" ? tr(lang, "groups") : f.id === "channels" ? tr(lang, "channels") : tr(lang, "bots")}
                 </button>
               ))}
+              {customFolders.map((cf) => (
+                <button
+                  key={cf.id}
+                  onClick={() => setFolder(cf.slug)}
+                  className={`shrink-0 rounded-full px-3 py-1 transition ${
+                    folder === cf.slug
+                      ? "bg-neutral-900 text-white dark:bg-white dark:text-black"
+                      : "text-[var(--zirra-muted)] hover:bg-[var(--zirra-surface-2)]"
+                  }`}
+                >
+                  {cf.name}
+                </button>
+              ))}
+              <button
+                onClick={async () => {
+                  const name = prompt("Folder name:");
+                  if (!name?.trim()) return;
+                  const r = await apiFetch<{ folder: any }>("/api/v1/chats/folders", {
+                    method: "POST",
+                    body: JSON.stringify({ name: name.trim() }),
+                  }).catch(() => null);
+                  if (r?.folder) setCustomFolders((prev) => [...prev, r.folder]);
+                }}
+                className="shrink-0 rounded-full p-1 text-[var(--zirra-muted)] hover:bg-[var(--zirra-surface-2)]"
+                title="Add folder"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
             </div>
 
             {/* Chat List */}
@@ -482,7 +581,22 @@ export function MessengerApp() {
 
         {/* TAB: SETTINGS */}
         {navTab === "settings" && (
-          <SettingsDrawer me={me} onUserUpdated={(u) => setMe(u)} onLogout={() => setMe(null)} />
+          <SettingsDrawer
+            me={me}
+            lang={lang}
+            onLangChange={(l) => {
+              setLang(l);
+              localStorage.setItem("zirra_lang", l);
+            }}
+            onUserUpdated={(u) => setMe(u)}
+            onLogout={() => setMe(null)}
+            hasPasscode={Boolean(passcode)}
+            onSetPasscode={(pin) => {
+              setPasscode(pin);
+              if (pin) localStorage.setItem("zirra_pin", pin);
+              else localStorage.removeItem("zirra_pin");
+            }}
+          />
         )}
 
         {/* Animated Bottom Bar */}
@@ -537,11 +651,11 @@ export function MessengerApp() {
                 یک گفتگو از لیست انتخاب کنید یا گروه، کانال و ربات اختصاصی خودتان را بسازید.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2 text-[10px] font-bold">
-                <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-3 py-1 text-sky-700">
-                  <Sparkles className="h-3 w-3" /> 253 قابلیت
+                <span className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-3 py-1 text-white dark:bg-white dark:text-black">
+                  <Sparkles className="h-3 w-3" /> 353 {tr(lang, "featuresCount")}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-emerald-700">
-                  <Lock className="h-3 w-3" /> ZirraShield v1
+                  <Lock className="h-3 w-3" /> {tr(lang, "encrypted")}
                 </span>
               </div>
             </div>
@@ -560,6 +674,52 @@ export function MessengerApp() {
       )}
 
       {activeCall && <CallModal call={activeCall} onClose={() => setActiveCall(null)} />}
+
+      {globalSearchOpen && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-20 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-3xl border border-[var(--zirra-border)] bg-[var(--zirra-surface)] p-4 shadow-2xl">
+            <div className="flex items-center gap-2 border-b border-[var(--zirra-border)] pb-3">
+              <Search className="h-4 w-4 text-[var(--zirra-muted)]" />
+              <input
+                autoFocus
+                value={globalQuery}
+                onChange={async (e) => {
+                  const val = e.target.value;
+                  setGlobalQuery(val);
+                  if (val.trim().length >= 2) {
+                    const res = await apiFetch<{ results: any[] }>(`/api/v1/messages/search?q=${encodeURIComponent(val)}`).catch(() => ({ results: [] }));
+                    setGlobalResults(res.results || []);
+                  } else {
+                    setGlobalResults([]);
+                  }
+                }}
+                placeholder={tr(lang, "globalSearch")}
+                className="flex-1 bg-transparent text-sm outline-none"
+              />
+              <button onClick={() => setGlobalSearchOpen(false)}><X className="h-4 w-4" /></button>
+            </div>
+            <div className="mt-2 max-h-72 space-y-1 overflow-y-auto">
+              {globalResults.map((r) => (
+                <button
+                  key={r.id}
+                  onClick={() => {
+                    const target = chats.find((c) => c.id === r.chat_id);
+                    if (target) selectChat(target);
+                    setGlobalSearchOpen(false);
+                  }}
+                  className="block w-full rounded-2xl p-2.5 text-right transition hover:bg-[var(--zirra-surface-2)]"
+                >
+                  <div className="text-xs font-bold">{r.chat_title}</div>
+                  <div className="truncate text-[11px] text-[var(--zirra-muted)]">{r.text}</div>
+                </button>
+              ))}
+              {globalQuery.trim().length >= 2 && globalResults.length === 0 && (
+                <div className="py-6 text-center text-xs text-[var(--zirra-muted)]">—</div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BarChart3,
+  Bookmark,
   Check,
   CheckCheck,
   Copy,
@@ -11,6 +12,7 @@ import {
   Edit3,
   Eye,
   FileText,
+  Forward,
   Lock,
   Mic,
   Paperclip,
@@ -23,6 +25,7 @@ import {
   Send,
   Smile,
   Square,
+  Timer,
   Trash2,
   Video,
   Volume2,
@@ -31,6 +34,7 @@ import {
 import { apiFetch, formatBytes, formatTimeFa } from "@/lib/api";
 import { Chat, Message, User } from "@/lib/types";
 import { STICKER_IDS, StickerArt } from "./StickerArt";
+import { RichText } from "./RichText";
 import { Avatar, VerifiedBadge } from "./ZirraLogo";
 import { CreatePollModal } from "./CreateModal";
 
@@ -74,6 +78,40 @@ export function ChatWindow({
   const [recordSec, setRecordSec] = useState(0);
   const [selectedMsg, setSelectedMsg] = useState<Message | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [autoDeleteMenu, setAutoDeleteMenu] = useState(false);
+  const [autoDeleteSec, setAutoDeleteSec] = useState(chat.auto_delete_sec || 0);
+  const [forwardMsg, setForwardMsg] = useState<Message | null>(null);
+  const [allChats, setAllChats] = useState<Chat[]>([]);
+
+  useEffect(() => {
+    setAutoDeleteSec(chat.auto_delete_sec || 0);
+  }, [chat.id, chat.auto_delete_sec]);
+
+  async function updateAutoDelete(sec: number) {
+    setAutoDeleteMenu(false);
+    setAutoDeleteSec(sec);
+    await apiFetch(`/api/v1/chats/${chat.id}/auto-delete`, {
+      method: "PATCH",
+      body: JSON.stringify({ seconds: sec }),
+    }).catch(() => {});
+  }
+
+  async function openForwardModal(msg: Message) {
+    setForwardMsg(msg);
+    const res = await apiFetch<{ chats: Chat[] }>("/api/v1/chats").catch(() => ({ chats: [] }));
+    setAllChats(res.chats || []);
+  }
+
+  async function saveToCloud(msg: Message) {
+    const res = await apiFetch<{ chats: Chat[] }>("/api/v1/chats").catch(() => ({ chats: [] }));
+    const saved = (res.chats || []).find((c) => c.type === "saved");
+    if (saved) {
+      await apiFetch(`/api/v1/messages/${msg.id}/forward`, {
+        method: "POST",
+        body: JSON.stringify({ target_chat_id: saved.id }),
+      }).catch(() => {});
+    }
+  }
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -334,7 +372,37 @@ export function ChatWindow({
           </button>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="relative flex items-center gap-1">
+          <button
+            onClick={() => setAutoDeleteMenu((v) => !v)}
+            className={`rounded-xl p-2 transition hover:bg-[var(--zirra-surface-2)] ${
+              autoDeleteSec > 0 ? "text-emerald-600" : "text-[var(--zirra-muted)]"
+            }`}
+            title="حذف خودکار پیام"
+          >
+            <Timer className="h-5 w-5" />
+          </button>
+          {autoDeleteMenu && (
+            <div className="absolute top-11 left-0 z-30 w-40 rounded-2xl border border-[var(--zirra-border)] bg-[var(--zirra-surface)] p-1.5 shadow-xl">
+              {[
+                { sec: 0, label: "خاموش" },
+                { sec: 3600, label: "۱ ساعت" },
+                { sec: 86400, label: "۲۴ ساعت" },
+                { sec: 604800, label: "۷ روز" },
+              ].map((opt) => (
+                <button
+                  key={opt.sec}
+                  onClick={() => updateAutoDelete(opt.sec)}
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold hover:bg-[var(--zirra-surface-2)] ${
+                    autoDeleteSec === opt.sec ? "text-sky-600" : ""
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {autoDeleteSec === opt.sec && <Check className="h-3.5 w-3.5" />}
+                </button>
+              ))}
+            </div>
+          )}
           <button
             onClick={() => setSearchOpen((s) => !s)}
             className="rounded-xl p-2 text-[var(--zirra-muted)] transition hover:bg-[var(--zirra-surface-2)] hover:text-[var(--zirra-text)]"
@@ -456,6 +524,15 @@ export function ChatWindow({
                       ))}
                       <button onClick={() => setReplyTo(msg)} className="rounded-full p-1 text-slate-500 hover:bg-slate-100" title="پاسخ">
                         <Reply className="h-3.5 w-3.5" />
+                      </button>
+                      <button onClick={() => openForwardModal(msg)} className="rounded-full p-1 text-slate-500 hover:bg-slate-100" title="فوروارد">
+                        <Forward className="h-3.5 w-3.5" />
+                      </button>
+                      <button onClick={() => saveToCloud(msg)} className="rounded-full p-1 text-slate-500 hover:bg-slate-100" title="ذخیره در پیام‌های ذخیره شده">
+                        <Bookmark className="h-3.5 w-3.5" />
+                      </button>
+                      <button onClick={() => copyStr(msg.text || "", `txt_${msg.id}`)} className="rounded-full p-1 text-slate-500 hover:bg-slate-100" title="کپی متن">
+                        {copiedId === `txt_${msg.id}` ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
                       </button>
                       <button onClick={() => pinMsg(msg.id)} className="rounded-full p-1 text-slate-500 hover:bg-slate-100" title="سنجاق">
                         <Pin className="h-3.5 w-3.5" />
@@ -637,9 +714,9 @@ export function ChatWindow({
                             </div>
                           )}
 
-                          {/* Text */}
+                          {/* Text with safe formatting */}
                           {msg.text && msg.type !== "poll" && msg.type !== "voice" && (
-                            <p className="whitespace-pre-wrap break-words text-[13.5px] leading-relaxed">{msg.text}</p>
+                            <RichText text={msg.text} />
                           )}
 
                           {/* Metadata footer */}
@@ -854,6 +931,35 @@ export function ChatWindow({
 
       {showPollModal && (
         <CreatePollModal onClose={() => setShowPollModal(false)} onSubmit={sendPoll} />
+      )}
+
+      {forwardMsg && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-3xl bg-[var(--zirra-surface)] p-5 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-bold">فوروارد پیام به...</h3>
+              <button onClick={() => setForwardMsg(null)}><X className="h-4 w-4" /></button>
+            </div>
+            <div className="max-h-72 space-y-1.5 overflow-y-auto">
+              {allChats.map((tc) => (
+                <button
+                  key={tc.id}
+                  onClick={async () => {
+                    await apiFetch(`/api/v1/messages/${forwardMsg.id}/forward`, {
+                      method: "POST",
+                      body: JSON.stringify({ target_chat_id: tc.id }),
+                    }).catch(() => {});
+                    setForwardMsg(null);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-2xl p-2 text-right transition hover:bg-[var(--zirra-surface-2)]"
+                >
+                  <Avatar name={tc.title} url={tc.avatar_url} color={tc.avatar_color} size={36} />
+                  <span className="truncate text-xs font-bold">{tc.title}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

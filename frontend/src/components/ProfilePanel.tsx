@@ -13,11 +13,14 @@ import {
   Hash,
   Link2,
   Phone,
+  QrCode,
   Shield,
   Video,
+  X,
 } from "lucide-react";
 import { apiFetch, formatBytes } from "@/lib/api";
 import { Chat, Message, User } from "@/lib/types";
+import { QrCard } from "./QrCard";
 import { Avatar, VerifiedBadge } from "./ZirraLogo";
 
 export function ProfilePanel({
@@ -38,6 +41,7 @@ export function ProfilePanel({
   const [tab, setTab] = useState<"members" | "media" | "files">("media");
   const [copied, setCopied] = useState<string | null>(null);
   const [reportSent, setReportSent] = useState(false);
+  const [showQr, setShowQr] = useState(false);
 
   const profileUser = explicitUser || chat?.peer || null;
   const title = explicitUser?.full_name || chat?.title || "پروفایل";
@@ -133,19 +137,38 @@ export function ProfilePanel({
           </p>
 
           {onStartCall && chat && chat.type !== "channel" && chat.type !== "saved" && (
-            <div className="mt-4 flex items-center gap-3">
+            <div className="mt-4 flex items-center gap-2">
               <button
                 onClick={() => onStartCall("voice")}
-                className="flex items-center gap-1.5 rounded-2xl bg-sky-50 px-4 py-2 text-xs font-semibold text-sky-700 transition hover:bg-sky-100 dark:bg-sky-900/30 dark:text-sky-300"
+                className="flex items-center gap-1.5 rounded-2xl bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-700 transition hover:bg-sky-100"
               >
-                <Phone className="h-4 w-4" /> تماس صوتی
+                <Phone className="h-4 w-4" /> صوتی
               </button>
               <button
                 onClick={() => onStartCall("video")}
-                className="flex items-center gap-1.5 rounded-2xl bg-indigo-50 px-4 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-300"
+                className="flex items-center gap-1.5 rounded-2xl bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
               >
-                <Video className="h-4 w-4" /> تماس تصویری
+                <Video className="h-4 w-4" /> تصویری
               </button>
+              <button
+                onClick={() => setShowQr(true)}
+                className="flex items-center gap-1 rounded-2xl bg-[var(--zirra-surface-2)] px-3 py-2 text-xs font-semibold"
+                title="QR Code"
+              >
+                <QrCode className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+          {showQr && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+              <div className="flex flex-col items-center gap-3 rounded-3xl bg-white p-6 text-black shadow-2xl">
+                <div className="flex w-full items-center justify-between">
+                  <span className="text-sm font-bold">{title}</span>
+                  <button onClick={() => setShowQr(false)}><X className="h-5 w-5" /></button>
+                </div>
+                <QrCard value={`zirra://${username || numericId}`} size={180} />
+                <span dir="ltr" className="font-mono text-xs text-neutral-500">@{username || numericId}</span>
+              </div>
             </div>
           )}
         </div>

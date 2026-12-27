@@ -171,6 +171,8 @@ def serialize_message(db: Session, msg: Message, viewer_id: Optional[int] = None
         "is_silent": msg.is_silent,
         "views_count": msg.views_count,
         "encryption_meta": enc_meta,
+        "expires_at": msg.expires_at.isoformat() if msg.expires_at else None,
+        "scheduled_for": msg.scheduled_for.isoformat() if msg.scheduled_for else None,
         "created_at": msg.created_at.isoformat() if msg.created_at else None,
         "edited_at": msg.edited_at.isoformat() if msg.edited_at else None,
     }
@@ -239,6 +241,7 @@ def serialize_chat(db: Session, chat: Chat, viewer: User, member: Optional[ChatM
         "peer": peer_user,
         "members_count": chat.members_count or 1,
         "slow_mode_sec": chat.slow_mode_sec,
+        "auto_delete_sec": chat.auto_delete_sec or 0,
         "invite_link": chat.invite_link,
         "is_pinned": member.is_pinned if member else False,
         "is_muted": member.is_muted if member else False,

@@ -47,9 +47,12 @@ export default function AdminDashboardPage() {
   const [logs, setLogs] = useState<any[]>([]);
   const [sysSettings, setSysSettings] = useState<any>({});
   const [broadcastText, setBroadcastText] = useState("");
-  const [newAd, setNewAd] = useState({ title: "", body: "", cta_text: "مشاهده", cta_url: "https://zirra.ir" });
+  const [newAd, setNewAd] = useState({ title: "", body: "", cta_text: "مشاهده", cta_url: "/" });
   const [smsKey, setSmsKey] = useState("");
   const [smsTpl, setSmsTpl] = useState("");
+  const [smsParam, setSmsParam] = useState("CODE");
+  const [smsLine, setSmsLine] = useState("");
+  const [smsDiag, setSmsDiag] = useState<any>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   async function loadAll() {
@@ -137,10 +140,8 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-2.5">
             <ZirraLogo size={36} />
             <div>
-              <div className="text-sm font-bold text-white">مدیریت زیرا چت</div>
-              <div dir="ltr" className="text-[10px] text-sky-400">
-                {overview?.domain || "zirra.ir"}
-              </div>
+              <div className="text-sm font-bold text-white">کنسول کنترل</div>
+              <div dir="ltr" className="text-[10px] text-neutral-400">v3.0</div>
             </div>
           </div>
         </div>
@@ -372,14 +373,14 @@ export default function AdminDashboardPage() {
               onSubmit={async (e) => {
                 e.preventDefault();
                 await apiFetch("/api/v1/admin/ads", { method: "POST", body: JSON.stringify(newAd) });
-                setNewAd({ title: "", body: "", cta_text: "مشاهده", cta_url: "https://zirra.ir" });
+                setNewAd({ title: "", body: "", cta_text: "مشاهده", cta_url: "/" });
                 flash("تبلیغ جدید ایجاد شد.");
                 loadAll();
               }}
               className="grid gap-3 rounded-3xl border border-[var(--zirra-border)] bg-[var(--zirra-surface)] p-5 md:grid-cols-2"
             >
               <input value={newAd.title} onChange={(e) => setNewAd({ ...newAd, title: e.target.value })} placeholder="عنوان تبلیغ" required className="rounded-xl border border-[var(--zirra-border)] bg-[var(--zirra-surface-2)] px-3 py-2 text-xs" />
-              <input dir="ltr" value={newAd.cta_url} onChange={(e) => setNewAd({ ...newAd, cta_url: e.target.value })} placeholder="https://zirra.ir" className="rounded-xl border border-[var(--zirra-border)] bg-[var(--zirra-surface-2)] px-3 py-2 text-left text-xs" />
+              <input dir="ltr" value={newAd.cta_url} onChange={(e) => setNewAd({ ...newAd, cta_url: e.target.value })} placeholder="/" className="rounded-xl border border-[var(--zirra-border)] bg-[var(--zirra-surface-2)] px-3 py-2 text-left text-xs" />
               <input value={newAd.body} onChange={(e) => setNewAd({ ...newAd, body: e.target.value })} placeholder="متن تبلیغ..." required className="rounded-xl border border-[var(--zirra-border)] bg-[var(--zirra-surface-2)] px-3 py-2 text-xs md:col-span-2" />
               <button type="submit" className="rounded-xl bg-sky-600 py-2.5 text-xs font-bold text-white md:col-span-2">ایجاد تبلیغ اسپانسری</button>
             </form>
@@ -473,76 +474,117 @@ export default function AdminDashboardPage() {
 
         {tab === "settings" && (
           <div className="max-w-xl space-y-4 rounded-3xl border border-[var(--zirra-border)] bg-[var(--zirra-surface)] p-5 shadow-sm">
-            <h2 className="text-sm font-bold">پیکربندی سرویس پیامک sms.ir و سیستم</h2>
+            <h2 className="text-sm font-bold">پیکربندی سرویس پیامک (sms.ir RESTful API v1)</h2>
             <div>
-              <label className="mb-1 block text-xs text-[var(--zirra-muted)]">SMS.ir API Key (ذخیره رمزنگاری‌شده)</label>
+              <label className="mb-1 block text-xs text-[var(--zirra-muted)]">X-API-KEY (ذخیره رمزنگاری‌شده AES+HMAC)</label>
               <input
                 type="password"
                 dir="ltr"
                 value={smsKey}
                 onChange={(e) => setSmsKey(e.target.value)}
-                placeholder={sysSettings.sms_ir_api_key || "کلید جدید sms.ir"}
+                placeholder={sysSettings.sms_ir_api_key || "API Key"}
                 className="w-full rounded-xl border border-[var(--zirra-border)] bg-[var(--zirra-surface-2)] px-3 py-2 text-left text-xs"
               />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs text-[var(--zirra-muted)]">Template ID</label>
+                <input
+                  dir="ltr"
+                  value={smsTpl}
+                  onChange={(e) => setSmsTpl(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--zirra-border)] bg-[var(--zirra-surface-2)] px-3 py-2 text-left text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-[var(--zirra-muted)]">Parameter Name</label>
+                <input
+                  dir="ltr"
+                  value={smsParam}
+                  onChange={(e) => setSmsParam(e.target.value)}
+                  placeholder="CODE"
+                  className="w-full rounded-xl border border-[var(--zirra-border)] bg-[var(--zirra-surface-2)] px-3 py-2 text-left text-xs"
+                />
+              </div>
             </div>
             <div>
-              <label className="mb-1 block text-xs text-[var(--zirra-muted)]">Template ID قالب پیامک</label>
+              <label className="mb-1 block text-xs text-[var(--zirra-muted)]">Line Number (اختیاری)</label>
               <input
                 dir="ltr"
-                value={smsTpl}
-                onChange={(e) => setSmsTpl(e.target.value)}
+                value={smsLine}
+                onChange={(e) => setSmsLine(e.target.value)}
+                placeholder="3000..."
                 className="w-full rounded-xl border border-[var(--zirra-border)] bg-[var(--zirra-surface-2)] px-3 py-2 text-left text-xs"
               />
             </div>
+
             <div className="flex flex-col gap-2 text-xs">
               <label className="flex items-center justify-between rounded-xl bg-[var(--zirra-surface-2)] px-3 py-2.5">
-                <span>حالت کد تایید نمایشی (Demo OTP)</span>
+                <span>حالت آزمایشی OTP (در نبود کلید)</span>
                 <input
                   type="checkbox"
                   checked={sysSettings.demo_otp_mode === "true"}
                   onChange={(e) => setSysSettings({ ...sysSettings, demo_otp_mode: e.target.checked ? "true" : "false" })}
-                  className="accent-sky-600"
+                  className="accent-neutral-900"
                 />
               </label>
               <label className="flex items-center justify-between rounded-xl bg-[var(--zirra-surface-2)] px-3 py-2.5">
-                <span>نمایش تبلیغات اسپانسری</span>
+                <span>نمایش تبلیغات</span>
                 <input
                   type="checkbox"
                   checked={sysSettings.ads_enabled !== "false"}
                   onChange={(e) => setSysSettings({ ...sysSettings, ads_enabled: e.target.checked ? "true" : "false" })}
-                  className="accent-sky-600"
+                  className="accent-neutral-900"
                 />
               </label>
               <label className="flex items-center justify-between rounded-xl bg-[var(--zirra-surface-2)] px-3 py-2.5">
-                <span>باز بودن ثبت‌نام کاربران جدید</span>
+                <span>باز بودن ثبت‌نام</span>
                 <input
                   type="checkbox"
                   checked={sysSettings.registration_open !== "false"}
                   onChange={(e) => setSysSettings({ ...sysSettings, registration_open: e.target.checked ? "true" : "false" })}
-                  className="accent-sky-600"
+                  className="accent-neutral-900"
                 />
               </label>
             </div>
-            <button
-              onClick={async () => {
-                await apiFetch("/api/v1/admin/settings", {
-                  method: "PUT",
-                  body: JSON.stringify({
-                    sms_ir_api_key: smsKey || undefined,
-                    sms_ir_template_id: smsTpl,
-                    demo_otp_mode: sysSettings.demo_otp_mode === "true",
-                    ads_enabled: sysSettings.ads_enabled !== "false",
-                    registration_open: sysSettings.registration_open !== "false",
-                  }),
-                });
-                setSmsKey("");
-                flash("تنظیمات با موفقیت ذخیره شد.");
-                loadAll();
-              }}
-              className="w-full rounded-2xl bg-sky-600 py-3 text-xs font-bold text-white"
-            >
-              ذخیره تنظیمات امنیتی
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={async () => {
+                  await apiFetch("/api/v1/admin/settings", {
+                    method: "PUT",
+                    body: JSON.stringify({
+                      sms_ir_api_key: smsKey || undefined,
+                      sms_ir_template_id: smsTpl,
+                      sms_ir_param_name: smsParam,
+                      sms_ir_line_number: smsLine,
+                      demo_otp_mode: sysSettings.demo_otp_mode === "true",
+                      ads_enabled: sysSettings.ads_enabled !== "false",
+                      registration_open: sysSettings.registration_open !== "false",
+                    }),
+                  });
+                  setSmsKey("");
+                  flash("تنظیمات با موفقیت ذخیره شد.");
+                  loadAll();
+                }}
+                className="flex-1 rounded-2xl bg-neutral-900 py-3 text-xs font-bold text-white dark:bg-white dark:text-black"
+              >
+                ذخیره تنظیمات
+              </button>
+              <button
+                onClick={async () => {
+                  const res = await apiFetch<any>("/api/v1/admin/sms/status").catch(() => null);
+                  setSmsDiag(res);
+                }}
+                className="rounded-2xl border border-[var(--zirra-border)] px-4 py-3 text-xs font-bold"
+              >
+                استعلام اعتبار
+              </button>
+            </div>
+            {smsDiag && (
+              <pre dir="ltr" className="overflow-auto rounded-xl bg-neutral-950 p-3 text-left font-mono text-[10px] text-emerald-300">
+                {JSON.stringify(smsDiag, null, 2)}
+              </pre>
+            )}
           </div>
         )}
 
@@ -552,6 +594,11 @@ export default function AdminDashboardPage() {
               <div key={l.id} className="flex items-center justify-between rounded-xl border border-[var(--zirra-border)] bg-[var(--zirra-surface)] px-4 py-2.5 text-xs">
                 <div>
                   <span className="font-mono font-bold text-sky-600">{l.action}</span>
+                  {l.hash_prefix && (
+                    <span dir="ltr" className="mr-2 rounded bg-[var(--zirra-surface-2)] px-1.5 py-0.5 font-mono text-[9px] text-[var(--zirra-muted)]">
+                      #{l.hash_prefix}
+                    </span>
+                  )}
                   {l.target && <span className="mr-2 text-[var(--zirra-muted)]">{l.target}</span>}
                 </div>
                 <span dir="ltr" className="font-mono text-[10px] text-[var(--zirra-muted)]">{l.ip_address}</span>

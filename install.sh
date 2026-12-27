@@ -49,10 +49,10 @@ else
 fi
 
 # 3. Interactive Configuration Prompts
-read -r -p "دامنه اصلی (پیش‌فرض: zirra.ir): " INPUT_DOMAIN
-DOMAIN="${INPUT_DOMAIN:-zirra.ir}"
+read -r -p "دامنه اصلی: " INPUT_DOMAIN
+DOMAIN="${INPUT_DOMAIN:-localhost}"
 
-read -r -p "شماره موبایل مدیر اصلی (مثال: 09120000000 یا +989120000000): " INPUT_ADMIN
+read -r -p "شماره موبایل مالک سرویس (مثال: 09XXXXXXXXX): " INPUT_ADMIN
 if [ -z "${INPUT_ADMIN}" ]; then
   echo "[!] وارد کردن شماره مدیر اصلی الزامی است."
   exit 1
@@ -65,9 +65,12 @@ elif [[ "$ADMIN_PHONE" == 98* ]]; then
   ADMIN_PHONE="+${ADMIN_PHONE}"
 fi
 
-read -r -p "کلید API سرویس sms.ir (اختیاری - بعداً از پنل مدیریت قابل تنظیم است): " SMS_IR_API_KEY
+read -r -p "کلید X-API-KEY سرویس sms.ir (اختیاری): " SMS_IR_API_KEY
 read -r -p "شناسه قالب Template ID در sms.ir (پیش‌فرض: 100000): " INPUT_TPL
 SMS_IR_TEMPLATE_ID="${INPUT_TPL:-100000}"
+read -r -p "نام پارامتر قالب پیامک (پیش‌فرض: CODE): " INPUT_PARAM
+SMS_IR_PARAM_NAME="${INPUT_PARAM:-CODE}"
+read -r -p "شماره خط ارسال‌کننده (اختیاری): " SMS_IR_LINE_NUMBER
 
 if [ -z "$SMS_IR_API_KEY" ]; then
   DEMO_OTP_MODE="true"
@@ -92,6 +95,8 @@ POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 DATABASE_URL=postgresql://zirra:${POSTGRES_PASSWORD}@postgres:5432/zirra_chat
 SMS_IR_API_KEY=${SMS_IR_API_KEY}
 SMS_IR_TEMPLATE_ID=${SMS_IR_TEMPLATE_ID}
+SMS_IR_PARAM_NAME=${SMS_IR_PARAM_NAME}
+SMS_IR_LINE_NUMBER=${SMS_IR_LINE_NUMBER}
 DEMO_OTP_MODE=${DEMO_OTP_MODE}
 ALLOWED_ORIGINS=https://${DOMAIN},http://${DOMAIN}
 MAX_UPLOAD_MB=25

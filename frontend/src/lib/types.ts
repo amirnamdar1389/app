@@ -27,9 +27,9 @@ export interface User {
   two_fa_enabled?: boolean | null;
   two_fa_hint?: string | null;
   privacy?: UserPrivacy | null;
-  language?: "fa" | "en" | null;
-  theme?: "light" | "dark" | null;
-  accent_color?: "ocean" | "emerald" | "violet" | "rose" | "amber" | null;
+  language?: "fa" | "en" | "ar" | "tr" | "ru" | null;
+  theme?: "light" | "dark" | "mono-light" | "mono-dark" | null;
+  accent_color?: "mono" | "ocean" | "emerald" | "violet" | "rose" | "amber" | null;
   notifications_enabled?: boolean | null;
   auto_download_media?: boolean | null;
   is_blocked?: boolean;
@@ -100,6 +100,8 @@ export interface Message {
   is_silent: boolean;
   views_count: number;
   encryption_meta?: { protocol: string; cipher: string; nonce: string; mac: string } | null;
+  expires_at?: string | null;
+  scheduled_for?: string | null;
   created_at: string;
   edited_at?: string | null;
 }
@@ -120,6 +122,7 @@ export interface Chat {
   peer?: User | null;
   members_count: number;
   slow_mode_sec: number;
+  auto_delete_sec?: number;
   invite_link?: string | null;
   is_pinned: boolean;
   is_muted: boolean;
