@@ -18,7 +18,7 @@ trap cleanup EXIT
 say()  { printf '\033[36m▸\033[0m %s\n' "$*"; }
 fail() { printf '\033[31m✖\033[0m %s\n' "$*" >&2; exit 1; }
 
-[ "$(id -u)" = "0" ] || fail "run this installer as root: curl ... | sudo bash"
+[ "$(id -u)" = "0" ] || [ "${PORTAL_ALLOW_NONROOT:-0}" = "1" ] || fail "run this installer as root: curl ... | sudo bash"
 
 # 1) local checkout? run its installer directly
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || echo "")"
@@ -42,7 +42,14 @@ fi
 if [ -s "$TARBALL" ]; then
   tar -xzf "$TARBALL" -C "$TMP_DIR"
   SRC="$(find "$TMP_DIR" -maxdepth 1 -mindepth 1 -type d | head -n1)"
-  [ -f "$SRC/scripts/install.sh" ] || fail "downloaded archive does not contain scripts/install.sh"
+  if [ ! -f "$SRC/scripts/install.sh" ]; then
+    fail "branch '${BRANCH}' does not contain the Portal installer yet.
+   Use the branch that does, for example:
+     export PORTAL_BRANCH=arena/8dc8b905-app
+     curl -fsSL https://raw.githubusercontent.com/${REPO_SLUG}/\${PORTAL_BRANCH}/install.sh | sudo -E bash -s -- --domain app.zirra.ir
+   or clone it directly:
+     git clone -b <branch> ${REPO_URL} portal && sudo bash portal/install.sh"
+  fi
   say "installing from the downloaded release"
   PORTAL_SOURCE_REF="$BRANCH" exec bash "$SRC/scripts/install.sh" --repo "$REPO_URL" --ref "$BRANCH" "$@"
 fi
