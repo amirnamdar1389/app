@@ -18,6 +18,14 @@ import { QrCard } from "./QrCard";
 import { RichText } from "./RichText";
 import { Avatar, VerifiedBadge } from "./ZirraLogo";
 
+const STORY_GRADIENTS = [
+  "linear-gradient(135deg, #2AABEE 0%, #4f46e5 100%)",
+  "linear-gradient(135deg, #10b981 0%, #0d9488 100%)",
+  "linear-gradient(135deg, #f43f5e 0%, #f97316 100%)",
+  "linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)",
+  "linear-gradient(135deg, #0a0a0a 0%, #374151 100%)",
+];
+
 export function ProfileView({
   me,
   stories,
@@ -33,6 +41,10 @@ export function ProfileView({
 }) {
   const [postTab, setPostTab] = useState<"posts" | "archived">("posts");
   const [showQr, setShowQr] = useState(false);
+  const [showPostModal, setShowPostModal] = useState(false);
+  const [postCaption, setPostCaption] = useState("");
+  const [postGrad, setPostGrad] = useState(STORY_GRADIENTS[0]);
+  const [posting, setPosting] = useState(false);
   const [editingBio, setEditingBio] = useState(false);
   const [firstName, setFirstName] = useState(me.first_name);
   const [lastName, setLastName] = useState(me.last_name);
@@ -299,13 +311,88 @@ export function ProfileView({
         {/* Floating Pill Add Post CTA */}
         <button
           type="button"
-          onClick={onCreateStory}
+          onClick={() => setShowPostModal(true)}
           className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-[#2AABEE] px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-[#2AABEE]/30 transition hover:bg-[#229ED9] active:scale-95"
         >
           <Plus className="h-4 w-4" />
           افزودن پست
         </button>
       </div>
+
+      {/* Inline Post / Story Composer Modal */}
+      {showPostModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+          onClick={() => setShowPostModal(false)}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!postCaption.trim()) return;
+              setPosting(true);
+              try {
+                await apiFetch("/api/v1/stories", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    media_type: "text",
+                    bg_gradient: postGrad,
+                    caption: postCaption.trim(),
+                  }),
+                });
+                setPostCaption("");
+                setShowPostModal(false);
+                onCreateStory();
+              } catch {}
+              setPosting(false);
+            }}
+            className="zirra-card animate-float-in w-full max-w-xs space-y-3 rounded-3xl p-5"
+          >
+            <div className="text-center text-sm font-extrabold">پست / استوری جدید</div>
+            <div
+              className="flex h-44 items-center justify-center rounded-2xl p-4 text-center text-sm font-bold text-white shadow-inner"
+              style={{ background: postGrad }}
+            >
+              {postCaption.trim() || "پیش‌نمایش متن شما..."}
+            </div>
+            <div className="flex justify-center gap-2">
+              {STORY_GRADIENTS.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setPostGrad(g)}
+                  className={`h-7 w-7 rounded-full border-2 transition ${postGrad === g ? "scale-110 border-[#2AABEE]" : "border-transparent"}`}
+                  style={{ background: g }}
+                />
+              ))}
+            </div>
+            <textarea
+              rows={2}
+              value={postCaption}
+              onChange={(e) => setPostCaption(e.target.value)}
+              placeholder="متن پست یا استوری..."
+              className="w-full rounded-xl border border-[var(--zirra-border)] bg-[var(--zirra-surface-2)] px-3 py-2 text-xs outline-none focus:border-[#2AABEE]"
+              autoFocus
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPostModal(false)}
+                className="rounded-xl px-3 py-1.5 text-xs font-semibold text-[var(--zirra-muted)]"
+              >
+                انصراف
+              </button>
+              <button
+                type="submit"
+                disabled={posting || !postCaption.trim()}
+                className="rounded-xl bg-[#2AABEE] px-4 py-1.5 text-xs font-bold text-white disabled:opacity-45"
+              >
+                {posting ? "در حال انتشار..." : "انتشار"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* QR Modal */}
       {showQr && (

@@ -447,6 +447,10 @@ FEATURE_CATEGORIES = [
     ]),
 ]
 
+from .seed_v11 import V11_CATEGORIES
+
+FEATURE_CATEGORIES = FEATURE_CATEGORIES + V11_CATEGORIES
+
 
 def seed_feature_flags(db: Session):
     existing = {row.key for row in db.query(FeatureFlag.key).all()}

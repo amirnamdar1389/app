@@ -44,6 +44,7 @@ export default function AdminDashboardPage() {
   const [bots, setBots] = useState<any[]>([]);
   const [features, setFeatures] = useState<any[]>([]);
   const [featureCat, setFeatureCat] = useState("all");
+  const [featureQ, setFeatureQ] = useState("");
   const [logs, setLogs] = useState<any[]>([]);
   const [sysSettings, setSysSettings] = useState<any>({});
   const [broadcastText, setBroadcastText] = useState("");
@@ -103,14 +104,11 @@ export default function AdminDashboardPage() {
 
   if (!allowed) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-950 p-6 text-center text-white">
-        <ShieldAlert className="mb-3 h-14 w-14 text-rose-500" />
-        <h1 className="text-xl font-bold">دسترسی غیرمجاز</h1>
-        <p className="mt-2 max-w-sm text-xs text-slate-400">
-          این صفحه تنها برای مدیر اصلی سیستم (تنظیم‌شده با شماره مدیر) در دسترس است.
-        </p>
-        <Link href="/" className="mt-5 rounded-2xl bg-sky-600 px-5 py-2.5 text-sm font-bold text-white">
-          بازگشت به صفحه اصلی
+      <div className="flex min-h-screen flex-col items-center justify-center bg-black p-6 text-center text-white">
+        <div className="font-mono text-6xl font-extrabold text-neutral-700">404</div>
+        <h1 className="mt-2 text-lg font-bold text-neutral-200">صفحه مورد نظر یافت نشد</h1>
+        <Link href="/" className="mt-5 rounded-full bg-white px-6 py-2.5 text-sm font-bold text-black">
+          بازگشت
         </Link>
       </div>
     );
@@ -432,6 +430,17 @@ export default function AdminDashboardPage() {
 
         {tab === "features" && (
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={featureQ}
+                onChange={(e) => setFeatureQ(e.target.value)}
+                placeholder={`جستجو در میان ${features.length} قابلیت...`}
+                className="w-full max-w-xs rounded-2xl border border-[var(--zirra-border)] bg-[var(--zirra-surface)] px-4 py-2 text-xs outline-none focus:border-[#2AABEE]"
+              />
+              <span className="rounded-full bg-emerald-500/12 px-3 py-1 text-xs font-bold text-emerald-600">
+                {features.filter((x) => x.is_enabled).length} / {features.length} فعال
+              </span>
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {categories.map((cat) => (
                 <button
@@ -446,7 +455,17 @@ export default function AdminDashboardPage() {
               ))}
             </div>
             <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
-              {filteredFeatures.map((f) => (
+              {filteredFeatures
+                .filter((f) => {
+                  const q = featureQ.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    (f.title_fa || "").toLowerCase().includes(q) ||
+                    (f.title_en || "").toLowerCase().includes(q) ||
+                    (f.key || "").toLowerCase().includes(q)
+                  );
+                })
+                .map((f) => (
                 <div key={f.key} className="flex items-center justify-between rounded-2xl border border-[var(--zirra-border)] bg-[var(--zirra-surface)] p-3 text-xs">
                   <div>
                     <div className="font-bold">{f.title_fa}</div>

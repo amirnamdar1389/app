@@ -74,8 +74,10 @@ export function MessengerApp() {
   const [globalQuery, setGlobalQuery] = useState("");
   const [globalResults, setGlobalResults] = useState<any[]>([]);
   const [isOnline, setIsOnline] = useState(true);
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
+    setHydrated(true);
     setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
     const goOnline = () => setIsOnline(true);
     const goOffline = () => setIsOnline(false);
@@ -502,7 +504,7 @@ export function MessengerApp() {
 
                       <div className="mt-0.5 flex items-center justify-between gap-2">
                         <div className={`flex min-w-0 items-center gap-1 truncate text-xs ${isActive ? "text-white/90" : "text-[var(--zirra-muted)]"}`}>
-                          {typeof window !== "undefined" && localStorage.getItem(`zirra_draft_${chat.id}`) && !isActive ? (
+                          {hydrated && localStorage.getItem(`zirra_draft_${chat.id}`) && !isActive ? (
                             <>
                               <span className="shrink-0 font-bold text-rose-500">پیش‌نویس:</span>
                               <span className="truncate">{localStorage.getItem(`zirra_draft_${chat.id}`)}</span>
@@ -693,10 +695,7 @@ export function MessengerApp() {
             stories={stories}
             onUserUpdated={(u) => setMe(u)}
             onOpenSettings={() => setNavTab("settings")}
-            onCreateStory={() => {
-              setNavTab("chats");
-              setShowCreateModal(true);
-            }}
+            onCreateStory={loadStories}
           />
         )}
 
@@ -753,7 +752,7 @@ export function MessengerApp() {
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2 text-[10px] font-bold">
                 <span className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-3 py-1 text-white dark:bg-white dark:text-black">
-                  <Sparkles className="h-3 w-3" /> 353 {tr(lang, "featuresCount")}
+                  <Sparkles className="h-3 w-3" /> 743 {tr(lang, "featuresCount")}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-emerald-700">
                   <Lock className="h-3 w-3" /> {tr(lang, "encrypted")}
