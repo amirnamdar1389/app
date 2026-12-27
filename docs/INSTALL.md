@@ -48,6 +48,22 @@ git clone https://github.com/amirnamdar1389/app.git portal && cd portal
 sudo bash install.sh --domain app.zirra.ir --email you@example.com
 ```
 
+### اگر دانلود با خطای 404 مواجه شد
+فایل `install.sh` همیشه باید در شاخهٔ پیش‌فرض (`main`) باشد. اگر پروژه روی شاخهٔ دیگری است:
+
+```bash
+export PORTAL_BRANCH=arena/8dc8b905-app
+curl -fsSL "https://raw.githubusercontent.com/amirnamdar1389/app/${PORTAL_BRANCH}/install.sh" \
+  | sudo -E bash -s -- --domain app.zirra.ir
+```
+
+یا مستقیم از مخزن نصب کنید:
+
+```bash
+git clone -b <branch> https://github.com/amirnamdar1389/app.git portal
+cd portal && sudo bash install.sh --domain app.zirra.ir
+```
+
 ### روش ج (پیش‌نمایش بدون تغییر سیستم)
 ```bash
 sudo bash scripts/install.sh --domain app.zirra.ir --dry-run

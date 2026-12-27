@@ -258,6 +258,7 @@ node --test tests/ui.test.js                        # تست سراسری راب
 
 | نشانه | راه‌حل |
 |---|---|
+| `curl: (22) ... 404` هنگام نصب | فایل نصب روی شاخهٔ دیگری است؛ `PORTAL_BRANCH=<branch>` را تنظیم کنید یا شاخه را به `main` مرج کنید |
 | پنل باز نمی‌شود | `portal status` و `portal logs 100` |
 | هشدار گواهی مرورگر | گواهی self-signed است؛ `--email` بدهید و دوباره نصب کنید |
 | کاربر وصل نمی‌شود | `portal doctor` · پورت UDP در فایروال/کلاد باز باشد · `sysctl net.ipv4.ip_forward` |

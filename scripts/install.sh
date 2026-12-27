@@ -187,13 +187,22 @@ if [ -d "$PORTAL_PREFIX/.git" ]; then
 elif [ "$DRY_RUN" = "1" ]; then
   printf '%s\n' "${C_DIM}  [dry-run] git clone ${PORTAL_REPO_URL} → ${PORTAL_PREFIX}${C_RESET}"
 else
-  if git clone --depth 1 --branch "$REF" "$PORTAL_REPO_URL" "$PORTAL_PREFIX" 2>/dev/null; then
-    ok "cloned ${PORTAL_REPO_URL}"
+  if git clone --depth 1 --branch "$REF" "$PORTAL_REPO_URL" "$PORTAL_PREFIX" 2>/dev/null && [ -f "$PORTAL_PREFIX/server.js" ]; then
+    ok "cloned ${PORTAL_REPO_URL} (${REF})"
   else
-    warn "git clone failed — copying the local source tree instead"
-    [ -r "${SCRIPT_DIR}/../server.js" ] || die "no local sources found next to $SCRIPT_DIR"
-    (cd "${SCRIPT_DIR}/.." && tar -cf - --exclude=.git --exclude=node_modules --exclude=.devdata . ) | tar -xf - -C "$PORTAL_PREFIX"
-    ok "copied local sources"
+    # Either the clone failed (offline / private) or the ref does not contain the
+    # panel itself — fall back to the sources this installer was started from.
+    if [ -d "$PORTAL_PREFIX" ] && [ -f "$PORTAL_PREFIX/server.js" ]; then
+      ok "kept the existing checkout in ${PORTAL_PREFIX}"
+    else
+      warn "no usable clone for ref '${REF}' — copying the local source tree instead"
+      [ -r "${SCRIPT_DIR}/../server.js" ] || die "ref '${REF}' does not contain Portal and no local sources were found next to $SCRIPT_DIR"
+      rm -rf "$PORTAL_PREFIX"
+      run install -d -m 0755 "$PORTAL_PREFIX"
+      (cd "${SCRIPT_DIR}/.." && tar -cf - --exclude=.git --exclude=node_modules --exclude=.devdata --exclude=.data . ) | tar -xf - -C "$PORTAL_PREFIX"
+      ok "copied local sources (${PORTAL_PREFIX})"
+      [ -z "${PORTAL_SOURCE_REF:-}" ] || info "source branch: ${PORTAL_SOURCE_REF} — run the installer again from a tagged release to enable 'portal update'"
+    fi
   fi
   run git -C "$PORTAL_PREFIX" config --global --add safe.directory "$PORTAL_PREFIX" 2>/dev/null || true
 fi

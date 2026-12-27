@@ -44,11 +44,11 @@ if [ -s "$TARBALL" ]; then
   SRC="$(find "$TMP_DIR" -maxdepth 1 -mindepth 1 -type d | head -n1)"
   [ -f "$SRC/scripts/install.sh" ] || fail "downloaded archive does not contain scripts/install.sh"
   say "installing from the downloaded release"
-  exec bash "$SRC/scripts/install.sh" --repo "$REPO_URL" "$@"
+  PORTAL_SOURCE_REF="$BRANCH" exec bash "$SRC/scripts/install.sh" --repo "$REPO_URL" --ref "$BRANCH" "$@"
 fi
 
 # 3) fallback: git clone
 command -v git >/dev/null 2>&1 || fail "git is required for the fallback path (install git or use the tarball)"
 say "archive download failed — cloning with git"
 git clone --depth 1 --branch "$BRANCH" "$REPO_URL" "$TMP_DIR/portal" || fail "cannot reach $REPO_URL"
-exec bash "$TMP_DIR/portal/scripts/install.sh" --repo "$REPO_URL" "$@"
+PORTAL_SOURCE_REF="$BRANCH" exec bash "$TMP_DIR/portal/scripts/install.sh" --repo "$REPO_URL" --ref "$BRANCH" "$@"
