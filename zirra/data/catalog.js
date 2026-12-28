@@ -309,7 +309,12 @@ const FEATURE_MODULES = [
   { key: 'dns', title: 'دامنه، ساب‌دامنه و ۴ NS اختصاصی', color: 'blue', prefix: 'مدیریت DNS' },
   { key: 'payments', title: 'درگاه‌های شاپرک و پرداخت اقساطی', color: 'green', prefix: 'پرداخت امن' },
   { key: 'security', title: 'امنیت، SSL مستقیم و Certbot', color: 'purple', prefix: 'امنیت سرور' },
-  { key: 'admin', title: 'پنل مدیریت زیرا و API', color: 'blue', prefix: 'مدیریت کل' }
+  { key: 'admin', title: 'پنل مدیریت زیرا و API', color: 'blue', prefix: 'مدیریت کل' },
+  { key: 'ai', title: 'هوش مصنوعی و تولید محتوا', color: 'purple', prefix: 'هوش مصنوعی زیرا' },
+  { key: 'marketing', title: 'بازاریابی، باشگاه مشتریان و CRM', color: 'green', prefix: 'بازاریابی و CRM' },
+  { key: 'analytics', title: 'آمار، گزارش‌دهی و هوش تجاری', color: 'blue', prefix: 'تحلیل و آمار' },
+  { key: 'integrations', title: 'اتصالات پیامک، ایمیل و وب‌هوک', color: 'purple', prefix: 'اتصال و وب‌هوک' },
+  { key: 'mobile', title: 'PWA و تجربه موبایل‌محور', color: 'green', prefix: 'اپلیکیشن و PWA' }
 ];
 
 const ALL_FEATURES = [];

@@ -190,6 +190,12 @@ body {
   border-radius: var(--radius);
   padding: 22px;
   box-shadow: var(--shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 38px rgba(139, 92, 246, 0.11);
+  border-color: var(--purple-100);
 }
 .card.purple { border-top: 4px solid var(--purple-500); }
 .card.blue { border-top: 4px solid var(--blue-500); }
