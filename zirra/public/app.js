@@ -201,7 +201,7 @@ function renderHome(app) {
   app.innerHTML = `
     <section class="hero">
       <div class="container">
-        <div class="hero-badge">🚀 نسخه حرفه‌ای زیرا • دامنه ${esc(b.settings.domain)} • سازگار با SSL کلودفلر</div>
+        <div class="hero-badge">🚀 نسخه حرفه‌ای زیرا • دامنه ${esc(b.settings.domain)} • گواهی SSL مستقیم با Certbot</div>
         <h1>با سایت‌ساز هوشمند <span>زیرا</span><br/>سایت اختصاصی خود را در چند دقیقه بسازید</h1>
         <p>فروشگاه اینترنتی، سایت آموزشی، شرکتی، پنل کاربری و وبلاگ با ساب‌دامنه رایگان <strong>name.${esc(b.settings.domain)}</strong>، ۴ نیم‌سرور اختصاصی، ۱۰۰ فونت ایرانی و تمام درگاه‌های شاپرک و اقساطی.</p>
         <div class="hero-cta">

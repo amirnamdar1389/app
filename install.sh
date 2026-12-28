@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Zirra (زیرا) Website Builder - Single-Command VPS Installer
-# Domain: zirra.ir (supports Cloudflare SSL Full/Strict & wildcard subdomains *.zirra.ir)
+# Zirra (زیرا) Website Builder - Single-Command VPS Installer & Certbot SSL Ready
+# Domain: zirra.ir (supports Let's Encrypt Certbot SSL & *.zirra.ir subdomains)
 
 DOMAIN="${DOMAIN:-zirra.ir}"
+ADMIN_EMAIL="${ADMIN_EMAIL:-admin@zirra.ir}"
 APP_PORT="${PORT:-3000}"
 APP_DIR="${APP_DIR:-/opt/zirra}"
 REPO_URL="${REPO_URL:-https://github.com/amirnamdar1389/app.git}"
 BRANCH="${BRANCH:-arena/f9a000e7-app}"
 ADMIN_USER="${ADMIN_USER:-Amir}"
 ADMIN_PASS="${ADMIN_PASS:-@Amir1389}"
+ENABLE_CERTBOT="${ENABLE_CERTBOT:-1}"
 
 echo "=================================================="
-echo "  نصب خودکار سایت‌ساز زیرا (Zirra.ir)"
+echo "  نصب خودکار سایت‌ساز زیرا (Zirra.ir) + Certbot SSL"
 echo "=================================================="
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -23,7 +25,7 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-apt-get install -y curl git nginx ca-certificates gnupg
+apt-get install -y curl git nginx ca-certificates gnupg certbot python3-certbot-nginx
 
 # Install Node.js 22 if missing
 if ! command -v node >/dev/null 2>&1 || [ "$(node -v | cut -d'.' -f1 | tr -d 'v')" -lt 18 ]; then
@@ -98,6 +100,12 @@ ln -sf /etc/nginx/sites-available/zirra /etc/nginx/sites-enabled/zirra
 rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
 
+if [ "$ENABLE_CERTBOT" = "1" ]; then
+  echo "در حال دریافت / تمدید گواهی SSL رایگان با Certbot..."
+  certbot --nginx --non-interactive --agree-tos --redirect -m "$ADMIN_EMAIL" -d "$DOMAIN" -d "www.$DOMAIN" || \
+    echo "هشدار: دریافت خودکار SSL ناموفق بود. پس از تنظیم رکورد A دامنه روی ${SERVER_IP} دستور زیر را اجرا کنید: certbot --nginx -d ${DOMAIN} -d www.${DOMAIN}"
+fi
+
 echo ""
 echo "=================================================="
 echo "  نصب سایت‌ساز زیرا با موفقیت انجام شد!"
@@ -113,6 +121,7 @@ echo "  ns2.${DOMAIN} -> ${SERVER_IP}"
 echo "  ns3.${DOMAIN} -> ${SERVER_IP}"
 echo "  ns4.${DOMAIN} -> ${SERVER_IP}"
 echo ""
-echo "نکته کلودفلر: حالت SSL را روی Flexible یا Full قرار دهید و رکورد Wildcard (*) A را به ${SERVER_IP} متصل کنید."
+echo "برای گواهی Wildcard روی همه ساب‌دامنه‌ها (*.${DOMAIN}):"
+echo "  certbot certonly --manual --preferred-challenges dns -d ${DOMAIN} -d *.${DOMAIN}"
 echo "وضعیت سرویس: systemctl status zirra"
 echo "=================================================="
