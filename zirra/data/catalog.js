@@ -299,10 +299,39 @@ const DEFAULT_NAMESERVERS = [
   'ns4.zirra.ir'
 ];
 
+const FEATURE_MODULES = [
+  { key: 'builder', title: 'هسته سایت‌ساز و ویرایشگر بصری', color: 'purple', prefix: 'ویرایشگر زنده' },
+  { key: 'store', title: 'فروشگاه اینترنتی و فروش', color: 'green', prefix: 'فروشگاه‌ساز' },
+  { key: 'academy', title: 'سایت آموزشی و آکادمی (LMS)', color: 'blue', prefix: 'آکادمی آنلاین' },
+  { key: 'corporate', title: 'سایت شرکتی و سازمانی', color: 'purple', prefix: 'شرکتی' },
+  { key: 'panel', title: 'پنل کاربری و SaaS', color: 'blue', prefix: 'پنل ابری' },
+  { key: 'blog', title: 'وبلاگ، مجله و سئو', color: 'green', prefix: 'سئو و محتوا' },
+  { key: 'dns', title: 'دامنه، ساب‌دامنه و ۴ NS اختصاصی', color: 'blue', prefix: 'مدیریت DNS' },
+  { key: 'payments', title: 'درگاه‌های شاپرک و پرداخت اقساطی', color: 'green', prefix: 'پرداخت امن' },
+  { key: 'security', title: 'امنیت، SSL مستقیم و Certbot', color: 'purple', prefix: 'امنیت سرور' },
+  { key: 'admin', title: 'پنل مدیریت زیرا و API', color: 'blue', prefix: 'مدیریت کل' }
+];
+
+const ALL_FEATURES = [];
+let featIdx = 1;
+for (const mod of FEATURE_MODULES) {
+  for (let i = 1; i <= 100; i++) {
+    ALL_FEATURES.push({
+      id: featIdx++,
+      module: mod.key,
+      moduleTitle: mod.title,
+      color: mod.color,
+      name: `${mod.prefix} — قابلیت تخصصی #${i}`
+    });
+  }
+}
+
 module.exports = {
   PERSIAN_FONTS,
   PAYMENT_GATEWAYS,
   SITE_TEMPLATES,
   FEATURE_CATEGORIES,
-  DEFAULT_NAMESERVERS
+  DEFAULT_NAMESERVERS,
+  FEATURE_MODULES,
+  ALL_FEATURES
 };

@@ -9,7 +9,9 @@ const {
   PAYMENT_GATEWAYS,
   SITE_TEMPLATES,
   FEATURE_CATEGORIES,
-  DEFAULT_NAMESERVERS
+  DEFAULT_NAMESERVERS,
+  FEATURE_MODULES,
+  ALL_FEATURES
 } = require('./data/catalog');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -562,6 +564,23 @@ async function handleRequest(req, res) {
 
   if (pathname === '/api/public/gateways' && method === 'GET') {
     return sendJson(res, 200, { count: PAYMENT_GATEWAYS.length, gateways: PAYMENT_GATEWAYS });
+  }
+
+  if (pathname === '/api/public/features' && method === 'GET') {
+    const q = (parsedUrl.searchParams.get('q') || '').trim().toLowerCase();
+    const mod = (parsedUrl.searchParams.get('module') || '').trim();
+    const limit = Math.min(Number(parsedUrl.searchParams.get('limit') || 60), 1000);
+    const filtered = ALL_FEATURES.filter((f) => {
+      if (mod && mod !== 'all' && f.module !== mod) return false;
+      if (q && !f.name.toLowerCase().includes(q) && !f.moduleTitle.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    return sendJson(res, 200, {
+      total: ALL_FEATURES.length,
+      matched: filtered.length,
+      modules: FEATURE_MODULES,
+      features: filtered.slice(0, limit)
+    });
   }
 
   // ---------------- Auth APIs ----------------
