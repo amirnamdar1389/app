@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64" width="220" height="64" role="img" aria-label="لوگوی سایت ساز زیرا">
+  <defs>
+    <linearGradient id="zirraGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="50%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="zirraGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#EDE9FE"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+  </defs>
+  <!-- Icon badge -->
+  <rect x="4" y="6" width="52" height="52" rx="16" fill="url(#zirraGrad)"/>
+  <!-- Stylized Z / building blocks -->
+  <path d="M18 20H42L24 44H42" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="42" cy="20" r="3.5" fill="#A7F3D0"/>
+  <circle cx="18" cy="44" r="3.5" fill="#DDD6FE"/>
+  <!-- Brand text -->
+  <text x="70" y="37" font-family="Vazirmatn, Tahoma, sans-serif" font-size="28" font-weight="800" fill="#1E293B">زیرا</text>
+  <text x="71" y="53" font-family="Vazirmatn, Tahoma, sans-serif" font-size="10.5" font-weight="600" fill="#6366F1" letter-spacing="0.5">ZIRRA.IR • سایت‌ساز هوشمند</text>
+</svg>
