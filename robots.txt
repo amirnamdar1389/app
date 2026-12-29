@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://digitalxsh.example.com/sitemap.xml
+Sitemap: https://digitalxsh.ir/sitemap.xml

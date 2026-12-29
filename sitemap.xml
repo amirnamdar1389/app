@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- NOTE: replace the placeholder domain below with your real domain before deploying -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://digitalxsh.example.com/</loc>
+    <loc>https://digitalxsh.ir/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://digitalxsh.example.com/404.html</loc>
+    <loc>https://digitalxsh.ir/404.html</loc>
     <changefreq>yearly</changefreq>
     <priority>0.2</priority>
   </url>
