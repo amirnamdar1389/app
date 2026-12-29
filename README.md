@@ -82,31 +82,6 @@ python3 -m http.server 8080
 
 ---
 
-## 🖥️ Install on your own server (Cloudflare origin)
-
-If you host the origin yourself and put **Cloudflare in front of it**, install the
-static site on the server and keep the web server alive so the origin never goes
-down (this is what prevents **Cloudflare Error 521**):
-
-```bash
-# on the server, inside the cloned repo:
-sudo ./install.sh install
-```
-
-What it does:
-- Copies the site to `/var/www/digitalxsh` (override with `INSTALL_DIR=...`).
-- Uses **nginx** if installed (writes a vhost + reloads), otherwise starts a
-  **systemd** static server on port `80` (override with `PORT=...`).
-- `systemd Restart=always` keeps the origin up → no 521.
-- Opens the firewall port when `ufw` is present.
-
-After install, in Cloudflare point the **A record** for `digitalxsh.ir` to this
-server's public IP and keep the proxy (orange cloud) **ON**.
-
-> 💡 Prefer zero-origin? Use `./install.sh deploy` for Cloudflare Pages instead.
-
----
-
 ## ☁️ Deploy on Cloudflare Pages (no 521)
 
 Because this is a **purely static site**, host it on **Cloudflare Pages** so the content is served
