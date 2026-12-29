@@ -1,172 +1,128 @@
-# زیرا | آموزش برنامه‌نویسی رایگان 🚀
+# digitalxsh | دیجیتال ایکسش
 
-سایت آموزش رایگان برنامه‌نویسی **زیرا** — با **بیش از ۱۲۰۰ آموزش و مقالهٔ رایگان** در ۱۲ مسیر تخصصی، طراحی مدرن (Dark UI)، فونت وزیرمتن، RTL کامل و سئوی فنی قوی (sitemap، robots، Schema.org، Open Graph، canonical).
+A fully custom, responsive, **trilingual (فارسی / English / العربية)** static landing site for the
+**digitalxsh** Telegram services: **Premium • Stars • Gram**.
 
-> 🌐 دموی آنلاین پس از دیپلوی: `https://YOUR-DOMAIN.com`
-
----
-
-## ✨ امکانات
-
-- **۱۲۰۰ آموزش و مقاله** (۲۵ موضوع × ۴ نوع آموزش × ۱۲ دسته‌بندی)
-- ۱۲ مسیر آموزشی: پایتون، جاوااسکریپت، HTML/CSS، ری‌اکت، نود.جی‌اس، جاوا، سی‌پلاس‌پلاس، پی‌اچ‌پی، SQL، گیت، فلاتر، هوش مصنوعی
-- جستجوی زنده + فیلتر دسته‌بندی/سطح + مرتب‌سازی + صفحه‌بندی
-- صفحات: خانه، همه آموزش‌ها، دسته‌بندی‌ها، ۱۲ صفحهٔ دسته‌بندی، ۱۲۰۰ صفحهٔ مقاله، درباره ما، تماس، سوالات متداول، ۴۰۴
-- UI مدرن و چشم‌نواز: گرادیان‌ها، کارت‌های شیشه‌ای، انیمیشن ورود، حالت رسپانسیو کامل، هدر چسبان، نوار پیشرفت مطالعه، دکمهٔ کپی کد
-- فونت فارسی **وزیرمتن** + فونت کد JetBrains Mono
-- سئو: `sitemap.xml` (۱۲۰۰+ آدرس)، `robots.txt`، تگ‌های متا، Open Graph، Twitter Card، JSON-LD (WebSite / Article / FAQPage)، breadcrumb، لینک‌سازی داخلی
-- استاتیک ۱۰۰٪ — بدون بک‌اند، سریع، رایگان برای میزبانی
+> Slogan: **«گران نخرید، ارزان بخرید»** — *Don't buy expensive, buy cheap!*
+> All purchases happen through the official bot **[@digitalxshagent](https://t.me/digitalxshagent)**.
 
 ---
 
-## 🧰 پیش‌نیازها
+## ✨ Features
 
-- `git`
-- `python3` (فقط برای بازتولید آموزش‌ها — اختیاری)
-- یک حساب GitHub
-
----
-
-## ⚡️ نصب و اجرای محلی (دستور نصب)
-
-```bash
-# 1) کلون پروژه
-git clone https://github.com/amirnamdar1389/app.git
-cd app
-
-# 2) اجرای سرور محلی روی پورت 8080
-python3 -m http.server 8080
-# سپس در مرورگر باز کنید:  http://localhost:8080
-```
-
-یا با Node.js:
-
-```bash
-npx serve . -l 8080
-```
-
-### بازتولید آموزش‌ها (اختیاری)
-
-همهٔ ۱۲۰۰ صفحه و `assets/js/data.js` و `sitemap.xml` و `robots.txt` به‌صورت خودکار ساخته می‌شوند:
-
-```bash
-# ابتدا دامنهٔ خود را در generate.py در متغیر SITE قرار دهید
-python3 generate.py
-```
+- 🎨 **Fully custom UI/UX** — dark premium glassmorphism + gradient design, hand-built (no theme/template).
+- 🌐 **3 languages** — Persian (default, RTL), English (LTR), Arabic (RTL) with one-click switch.
+- 📱 **Responsive** — optimized for desktop, tablet and mobile.
+- ✨ **Attractive animations** — canvas starfield, scroll reveals, tilt cards, marquee, counters, animated gradient orbs, animated CTA.
+- ♿ **Accessible & light** — respects `prefers-reduced-motion`, no heavy frameworks, tiny footprint.
+- ⚡ **No backend** — 100% static HTML/CSS/JS. No server = no Cloudflare **Error 521**.
+- 🤖 **Bot-first checkout** — every CTA opens the Telegram bot; a QR code + copy-to-clipboard username are included.
 
 ---
 
-## 🌍 انتشار روی اینترنت — دو روش پیشنهادی
-
-### روش ۱ (پیشنهاد ما): Cloudflare Pages + پروکسی کلودفلر ⭐️
-
-بدون هیچ تنظیم DNS دستی، دامنه به‌صورت خودکار از CDN و پروکسی کلودفلر عبور می‌کند.
-
-1. وارد **dash.cloudflare.com** شوید → منوی **Workers & Pages** → **Create** → **Pages** → **Connect to Git**
-2. ریپوی `amirnamdar1389/app` را انتخاب کنید
-3. تنظیمات Build:
-   - **Framework preset:** `None`
-   - **Build command:** *(خالی بگذارید)*
-   - **Build output directory:** `/`  (ریشهٔ پروژه)
-4. **Save and Deploy** را بزنید
-5. بعد از دیپلوی: **Custom domains** → **Set up a custom domain** → دامنه‌تان (مثلاً `zira.ir` یا `www.zira.ir`) را وارد کنید
-6. اگر دامنه‌تان در کلودفلر است، رکورد CNAME به‌صورت خودکار ساخته می‌شود و **Proxy status = Proxied (ابر نارنجی)** فعال است ✅
-7. پیشنهاد: در تب **SSL/TLS** حالت را روی **Full (strict)** بگذارید و **Always Use HTTPS** را روشن کنید
-
-> نتیجه: سایت روی `https://zira.ir` با پروکسی کلودفلر بالا می‌آید.
-
-### روش ۲: GitHub Pages + دامنهٔ سفارشی روی کلودفلر
-
-```bash
-# در ریشهٔ پروژه
-echo "zira.ir" > CNAME          # دامنهٔ خود را جایگزین کنید
-git add CNAME
-git commit -m "set custom domain"
-git push origin main
-```
-
-سپس در GitHub: **Settings → Pages**
-
-- **Source:** `Deploy from a branch`
-- **Branch:** `main` / folder: `/ (root)` → **Save**
-
-بعد از فعال‌شدن، در همان صفحه **Custom domain** را روی `zira.ir` بگذارید و **Enforce HTTPS** را تیک بزنید.
-
-سپس در پنل DNS کلودفلر این رکوردها را بسازید (Proxy **روشن**):
-
-| Type | Name | Content | Proxy |
-|------|------|---------|-------|
-| A | `@` | `185.199.108.153` | 🟠 Proxied |
-| A | `@` | `185.199.109.153` | 🟠 Proxied |
-| A | `@` | `185.199.110.153` | 🟠 Proxied |
-| A | `@` | `185.199.111.153` | 🟠 Proxied |
-| CNAME | `www` | `amirnamdar1389.github.io` | 🟠 Proxied |
-
-نکته‌ها:
-- برای تأیید دامنه در GitHub، ممکن است لازم باشد موقتاً پروکسی (`DNS only`) باشد تا گواهی SSL صادر شود، بعد دوباره Proxied کنید.
-- در کلودفلر **SSL/TLS → Overview** را روی **Full (strict)** بگذارید. حالت «Flexible» باعث حلقهٔ ریدایرکت می‌شود.
-- اگر گواهی GitHub Pages هنوز صادر نشده، در **Settings → Pages** دکمهٔ **Check again** را بزنید.
-
----
-
-## 🔎 تنظیمات سئو پس از انتشار (مهم)
-
-1. **دامنه را در پروژه جایگزین کنید** (تا canonical و sitemap درست شوند):
-
-```bash
-# در generate.py مقدار SITE را عوض کنید
-SITE = "https://zira.ir"
-
-# و در فایل‌های index.html / tutorials.html / categories.html / about.html / contact.html / faq.html
-# آدرس https://zira.example.com را با دامنهٔ خود جایگزین کنید
-grep -rl "zira.example.com" --include="*.html" . | xargs sed -i 's|https://zira.example.com|https://zira.ir|g'
-python3 generate.py   # بازتولید مقالات و sitemap با دامنهٔ جدید
-```
-
-2. در **Google Search Console** دامنه را ثبت کنید و `https://zira.ir/sitemap.xml` را Submit کنید
-3. همین کار را در **Bing Webmaster Tools** انجام دهید
-4. در **Cloudflare → Caching → Configuration** سطح کش را روی `Standard` بگذارید و **Brotli** را فعال کنید
-5. سرعت: در **Speed → Optimization** گزینهٔ `Auto Minify` (HTML/CSS/JS) را روشن کنید
-6. صفحات را با **PageSpeed Insights** و **Rich Results Test** بررسی کنید
-
----
-
-## 🗂 ساختار پروژه
+## 📂 Project structure
 
 ```
 .
-├── index.html                # صفحه اصلی
-├── tutorials.html            # همه آموزش‌ها (جستجو/فیلتر/صفحه‌بندی)
-├── categories.html           # فهرست دسته‌بندی‌ها
-├── about.html  contact.html  faq.html  404.html
-├── categories/               # ۱۲ صفحهٔ دسته‌بندی
-├── articles/                 # ۱۲۰۰ صفحهٔ آموزش (SEO-ready)
-├── assets/
-│   ├── css/style.css         # استایل کامل سایت (Dark UI + RTL)
-│   └── js/
-│       ├── data.js           # دادهٔ ۱۲۰۰ آموزش (تولیدشده)
-│       └── app.js            # جستجو، فیلتر، منو، انیمیشن‌ها
-├── generate.py               # تولیدکنندهٔ محتوا، sitemap و robots
-├── sitemap.xml  robots.txt
-└── .nojekyll
+├── index.html            # main single-page site
+├── 404.html             # custom themed 404 page
+├── robots.txt
+├── sitemap.xml
+├── install.sh           # local preview + deploy helper
+└── assets/
+    ├── css/style.css     # all styles (theming, responsive, animations)
+    ├── js/config.js      # ⭐ EDIT HERE: bot username, prices, links
+    ├── js/app.js         # i18n, animations, interactions
+    └── img/
+        ├── logo.svg
+        └── favicon.svg
 ```
 
 ---
 
-## 🎨 شخصی‌سازی سریع
+## 🛠️ Quick configuration (edit `assets/js/config.js`)
 
-| چه چیزی | کجا |
-|---|---|
-| رنگ اصلی سایت | `assets/css/style.css` → متغیرهای `--accent`, `--accent-2` |
-| نام سایت | جستجو/جایگزینی «زیرا» در فایل‌های HTML و `generate.py` |
-| دامنه | `generate.py` → `SITE` و متاتگ‌های HTML |
-| تعداد آموزش‌ها | `generate.py` → `topics` هر دسته (هر موضوع ۴ آموزش می‌سازد) |
-| فونت | `@import` ابتدای `style.css` |
+Everything you need to change lives in **`assets/js/config.js`** — no other file required:
+
+```js
+window.DX_CONFIG = {
+  botUsername: "digitalxshagent",          // your bot handle (without @)
+  botUrl: "https://t.me/digitalxshagent",  // bot deep link
+  siteName: "digitalxsh",
+  siteNameFa: "دیجیتال ایکسش",
+  prices: {                               // shown on the service cards
+    premium: "از ۴۹٬۰۰۰ تومان",
+    stars:   "از ۹٬۰۰۰ تومان",
+    gram:    "از ۱۹٬۰۰۰ تومان"
+  },
+  supportUrl: "https://t.me/digitalxshagent"
+};
+```
+
+> 💡 The prices in `config.js` are **placeholders** — replace them with your real prices.
+> Text for all three languages lives in `assets/js/app.js` (`const T = { fa, en, ar }`).
 
 ---
 
-## 📄 لایسنس
+## 💻 Run locally
 
-محتوا و کد این پروژه آزاد است؛ استفاده، تغییر و انتشار آن با ذکر منبع «زیرا» مجاز است.
+**Option A — `install.sh` (recommended):**
 
-ساخته‌شده با ❤️ برای برنامه‌نویسان فارسی‌زبان.
+```bash
+chmod +x install.sh
+./install.sh serve          # starts a local preview at http://localhost:8080
+```
+
+**Option B — any static server:**
+
+```bash
+python3 -m http.server 8080
+# then open http://localhost:8080
+```
+
+---
+
+## ☁️ Deploy on Cloudflare Pages (no 521)
+
+Because this is a **purely static site**, host it on **Cloudflare Pages** so the content is served
+directly by Cloudflare's edge. There is then **no separate origin server**, which is exactly what
+prevents **Cloudflare Error 521** (origin unreachable).
+
+1. Push this repo to GitHub.
+2. In Cloudflare → **Workers & Pages** → **Create** → **Pages** → connect the GitHub repo.
+3. Build settings:
+   - **Framework preset:** `None`
+   - **Build command:** *(leave empty)*
+   - **Build output directory:** `/` (root) — or the folder you serve from.
+4. Deploy. Cloudflare gives you a `*.pages.dev` URL.
+5. *(Optional)* Add your custom domain and let Cloudflare **proxy** it — since Pages is already
+   Cloudflare, there is no external origin to time out, so **Error 521 cannot occur**.
+
+> 🔧 `./install.sh deploy` prints these steps and, if you have the
+> [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/install/) installed and
+> authenticated, can run the deploy for you.
+
+### Why not "GitHub Pages + Cloudflare proxy"?
+GitHub Pages *is* an origin. If you put Cloudflare in front of it and GitHub Pages has an outage
+(or your DNS/SSL mode is misconfigured), Cloudflare shows **521**. Hosting directly on Cloudflare
+Pages removes that origin entirely.
+
+---
+
+## 🔍 SEO / canonical (one thing to change)
+
+`index.html` currently uses a **placeholder domain** in its canonical + Open Graph tags:
+
+```html
+<link rel="canonical" href="https://digitalxsh.example.com/" />
+<meta property="og:url" content="https://digitalxsh.example.com/" />
+```
+
+Replace `https://digitalxsh.example.com/` with your real domain, and update
+`https://digitalxsh.example.com/sitemap.xml` inside `robots.txt` / `sitemap.xml` accordingly.
+
+---
+
+## 📜 License
+
+Free to use and modify for the digitalxsh project.
